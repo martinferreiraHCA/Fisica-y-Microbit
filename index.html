@@ -18183,7 +18183,11 @@ bluetooth.startIOPinService()</pre>
         function editValue(id, varIndex, newValue) {
             const point = state.rawData.find(d => d.id === id);
             if (point) {
-                point.values[varIndex] = parseFloat(newValue) || point.values[varIndex];
+                // Se acepta cualquier número, también el 0 (con «|| valor anterior»
+                // el 0 se descartaba). Una celda vacía o con texto no es un dato:
+                // se conserva el valor anterior, que vuelve a mostrarse en la tabla.
+                const v = parseFloat(newValue);
+                if (Number.isFinite(v)) point.values[varIndex] = v;
                 updateDisplay();
             }
         }
@@ -25772,7 +25776,9 @@ bluetooth.startIOPinService()</pre>
         function dlabEditValue(id, varIndex, newValue) {
             const point = state.rawData.find(d => d.id === id);
             if (point) {
-                point.values[varIndex] = parseFloat(newValue) || point.values[varIndex];
+                // Igual que editValue: el 0 es un valor válido.
+                const v = parseFloat(newValue);
+                if (Number.isFinite(v)) point.values[varIndex] = v;
                 dlabUpdateChartData();
                 updateDisplay();
             }
