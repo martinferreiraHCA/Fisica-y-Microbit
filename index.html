@@ -16909,10 +16909,10 @@ bluetooth.startIOPinService()</pre>
             // velocidad límite). Es lo que parece una "exponencial creciente" que se
             // aplana: NO es y = a·e^(bx) (esa no tiene techo).
             //
-            // Truco de ajuste: z = A − y = B·e^(−k·x) es un decaimiento exponencial
+            // Truco de ajuste: z = ±(A − y) = |B|·e^(−k·x) es un decaimiento exponencial
             // puro, así que para una asíntota A dada ajustamos z con
-            // regression.exponential. Buscamos el A que maximiza R² (A debe ser mayor
-            // que el máximo de y para que z sea positivo y exista el logaritmo).
+            // regression.exponential. Buscamos el A que maximiza R² (A tiene que quedar
+            // fuera del rango de y para que z sea positivo y exista el logaritmo).
             console.log('=== AJUSTE CRECIMIENTO CON SATURACIÓN ===');
 
             const yMax = _arrMax(yData);
@@ -16923,48 +16923,76 @@ bluetooth.startIOPinService()</pre>
             // x grande (tiempo no zeroeado). Con el anclaje B queda finito y estable.
             const x0 = _arrMin(xData);
 
-            const evalA = (A) => {
-                const z = xData.map((x, i) => [x - x0, A - yData[i]]);
+            // La curva puede acercarse a su valor final desde abajo o desde arriba:
+            //   dir = +1  sube y se aplana: A por encima del máximo, B > 0
+            //             (carga de un condensador, calentamiento, velocidad límite)
+            //   dir = −1  baja y se aplana: A por debajo del mínimo, B < 0
+            //             (enfriamiento hacia el ambiente, descarga hacia un valor final)
+            // En los dos casos z = dir·(A − y) = |B|·e^(−k·x) es un decaimiento puro.
+            const evalA = (A, dir) => {
+                const z = xData.map((x, i) => [x - x0, dir * (A - yData[i])]);
                 if (z.some(p => p[1] <= 0)) return null;
                 const r = regression.exponential(z, { precision: 12 });
-                const B = r.equation[0];
+                const absB = r.equation[0];
                 const k = -r.equation[1];            // y = A − B·e^(−k·(x−x₀))
-                if (!(B > 0) || !isFinite(k)) return null;
+                if (!(absB > 0) || !isFinite(k)) return null;
+                // Bajando solo vale si de verdad se acerca al valor final (k > 0):
+                // una curva que baja cada vez más rápido no tiene piso.
+                if (dir < 0 && !(k > 0)) return null;
+                const B = dir * absB;
                 const predict = (x) => A - B * Math.exp(-k * (x - x0));
-                return { A, B, k, r2: calculateR2(xData, yData, predict), predict };
+                return { A, B, k, dir, r2: calculateR2(xData, yData, predict), predict };
             };
 
-            let best = null;
-            // Barrido grueso de la asíntota A en (max(y), max(y) + 3·rango]
-            const loA = yMax + span * 0.001;
-            const hiA = yMax + span * 3;
+            // Para cada sentido: barrido grueso de la asíntota A hasta 3 rangos más
+            // allá del extremo de los datos, y refinamiento local alrededor del mejor.
             const N = 60;
-            for (let i = 0; i <= N; i++) {
-                const cand = evalA(loA + (hiA - loA) * i / N);
-                if (cand && (!best || cand.r2 > best.r2)) best = cand;
-            }
-            if (!best) {
-                throw new Error('Datos no compatibles con crecimiento saturado (deben subir y estabilizarse en un valor)');
-            }
-            // Refinamiento local sucesivo alrededor del mejor A
-            let step = (hiA - loA) / N;
-            for (let pass = 0; pass < 4; pass++) {
-                const lo2 = best.A - step, hi2 = best.A + step;
-                for (let i = 0; i <= 40; i++) {
-                    const A = lo2 + (hi2 - lo2) * i / 40;
-                    if (A <= yMax) continue;
-                    const cand = evalA(A);
-                    if (cand && cand.r2 > best.r2) best = cand;
+            const searchDir = (dir) => {
+                const edge = dir > 0 ? yMax : yMin;
+                const loA = edge + dir * span * 0.001;
+                const hiA = edge + dir * span * 3;
+                const outside = (A) => (dir > 0 ? A > yMax : A < yMin);
+                let bestDir = null;
+                for (let i = 0; i <= N; i++) {
+                    const cand = evalA(loA + (hiA - loA) * i / N, dir);
+                    if (cand && (!bestDir || cand.r2 > bestDir.r2)) bestDir = cand;
                 }
-                step /= 8;
+                if (!bestDir) return null;
+                let step = Math.abs(hiA - loA) / N;
+                for (let pass = 0; pass < 4; pass++) {
+                    const lo2 = bestDir.A - step, hi2 = bestDir.A + step;
+                    for (let i = 0; i <= 40; i++) {
+                        const A = lo2 + (hi2 - lo2) * i / 40;
+                        if (!outside(A)) continue;
+                        const cand = evalA(A, dir);
+                        if (cand && cand.r2 > bestDir.r2) bestDir = cand;
+                    }
+                    step /= 8;
+                }
+                return bestDir;
+            };
+
+            const up = searchDir(1), down = searchDir(-1);
+            const best = (up && down) ? (down.r2 > up.r2 ? down : up) : (up || down);
+            if (!best) {
+                throw new Error('Datos no compatibles con una saturación (deben subir o bajar y estabilizarse en un valor)');
             }
 
             const { A, B, k, r2, predict } = best;
-            const equation = Math.abs(x0) < 1e-9
-                ? `y = ${fmtNum(A)} − ${fmtNum(B)}·e^(−${fmtNum(k)}x)`
-                : `y = ${fmtNum(A)} − ${fmtNum(B)}·e^(−${fmtNum(k)}·(x − ${fmtNum(x0)}))`;
+            const equation = _saturatingEquationText(A, B, k, x0);
             console.log('Coeficientes:', { A, B, k, x0 }, 'R² =', r2);
             return { coeffs: [A, B, k], xShift: x0, equation, r2, predict };
+        }
+
+        // Texto de y = A − B·e^(−k·(x−x₀)) con los signos resueltos: si B < 0 (la
+        // curva baja hacia su valor final) se escribe «A + |B|·e^(…)».
+        function _saturatingEquationText(A, B, k, x0) {
+            const opB = B < 0 ? '+' : '−';
+            const opK = k < 0 ? '' : '−';
+            const absB = fmtNum(Math.abs(B)), absK = fmtNum(Math.abs(k));
+            return Math.abs(x0 || 0) < 1e-9
+                ? `y = ${fmtNum(A)} ${opB} ${absB}·e^(${opK}${absK}x)`
+                : `y = ${fmtNum(A)} ${opB} ${absB}·e^(${opK}${absK}·(x − ${fmtNum(x0)}))`;
         }
 
         // ===== AJUSTE A ECUACIÓN PROPIA (modelo personalizado) =====
@@ -17086,6 +17114,62 @@ bluetooth.startIOPinService()</pre>
             };
         }
 
+        // Valor inicial con sentido físico para las frecuencias de una ecuación propia.
+        // Busca los sin(...) / cos(...) de la expresión y, si el coeficiente de x en
+        // su argumento depende de UN solo parámetro, le asigna la frecuencia dominante
+        // de los datos (la estima el ajuste sinusoidal). Reconoce las formas
+        //   sin(w*x + phi)   sin(2*pi*f*x)   sin(2*pi*x/T)
+        // Devuelve { nombreDelParámetro: valorInicial } (vacío si no hay nada que sembrar).
+        function _customFrequencyGuess(expr, paramNames, xs, ys, degrees) {
+            const guess = {};
+            let root;
+            try { root = math.parse(expr); } catch (e) { return guess; }
+            const trigArgs = [];
+            root.traverse((n) => {
+                const fname = n && n.isFunctionNode ? (n.name || (n.fn && n.fn.name)) : null;
+                if ((fname === 'sin' || fname === 'cos') && n.args && n.args.length === 1) trigArgs.push(n.args[0]);
+            });
+            if (!trigArgs.length || xs.length < 6) return guess;
+
+            let omega;
+            try { omega = Math.abs(fitSinusoidal(xs, ys).coeffs[1]); } catch (e) { return guess; }
+            if (!Number.isFinite(omega) || !(omega > 0)) return guess;
+            // Coeficiente que debe multiplicar a x dentro del sin/cos (grados o radianes)
+            const target = degrees ? omega * 180 / Math.PI : omega;
+
+            const rel = (a, b) => Math.abs(a - b) <= 1e-6 * Math.max(Math.abs(a), Math.abs(b), 1e-12);
+            for (const arg of trigArgs) {
+                let code;
+                try { code = arg.compile(); } catch (e) { continue; }
+                const at = (vals, x) => { const v = code.evaluate(Object.assign({ x }, vals)); return typeof v === 'number' ? v : NaN; };
+                // pendiente del argumento respecto de x (solo si el argumento es lineal en x)
+                const slope = (vals) => {
+                    try {
+                        const a0 = at(vals, 0), a1 = at(vals, 1), a2 = at(vals, 2);
+                        if (![a0, a1, a2].every(Number.isFinite) || !rel(a2 - a1, a1 - a0)) return NaN;
+                        return a1 - a0;
+                    } catch (e) { return NaN; }
+                };
+                const base = {};
+                paramNames.forEach((n) => { base[n] = 1; });
+                const c1 = slope(base);
+                if (!Number.isFinite(c1) || c1 === 0) continue;
+                // ¿De qué parámetros depende esa pendiente? Solo se adivina si es de uno.
+                const deps = [];
+                let ok = true;
+                for (const pn of paramNames) {
+                    const c2 = slope(Object.assign({}, base, { [pn]: 2 }));
+                    if (!Number.isFinite(c2)) { ok = false; break; }
+                    if (!rel(c2, c1)) deps.push({ pn, c2 });
+                }
+                if (!ok || deps.length !== 1 || (deps[0].pn in guess)) continue;
+                const { pn, c2 } = deps[0];
+                if (rel(c2, 2 * c1)) guess[pn] = target / c1;          // proporcional: w*x, 2*pi*f*x
+                else if (rel(c2, c1 / 2)) guess[pn] = c1 / target;     // inversa: 2*pi*x/T
+            }
+            return guess;
+        }
+
         function fitCustom(xData, yData, expr, paramNames, initialValues, degrees) {
             if (typeof math === 'undefined' || window.__mathjsFailed) {
                 throw new Error('La librería matemática (mathjs) no se cargó. Recargá la página.');
@@ -17119,6 +17203,18 @@ bluetooth.startIOPinService()</pre>
             const userInit = paramNames.map((n, i) => (initialValues && Number.isFinite(initialValues[i])) ? initialValues[i] : null);
             const seeds = [];
             if (userInit.some(v => v !== null)) seeds.push(userInit.map(v => v == null ? 1 : v));
+            // Ecuaciones que oscilan: el parámetro que multiplica (o divide) a x dentro
+            // de un sin/cos arranca en la frecuencia dominante de los datos. Estas
+            // semillas van antes que las genéricas: una frecuencia con alias
+            // (w ± 2π·frecuencia de muestreo, …) pasa por los mismos puntos y, entre
+            // dos ajustes igual de buenos, tiene que quedar el que tiene sentido físico.
+            const freqGuess = _customFrequencyGuess(expr, paramNames, xs, yData, degrees);
+            if (Object.keys(freqGuess).length) {
+                for (const s of [1 / xRange, 1, 0.5, yRange / 2, yS]) {
+                    if (!Number.isFinite(s) || s === 0) continue;
+                    seeds.push(paramNames.map((n, i) => userInit[i] !== null ? userInit[i] : (n in freqGuess ? freqGuess[n] : s)));
+                }
+            }
             for (const s of pool) seeds.push(paramNames.map(() => s));
             seeds.push(paramNames.map((n, i) => i % 2 === 0 ? yS : xRange));
             seeds.push(paramNames.map((n, i) => i % 2 === 0 ? xRange : yS));
@@ -17131,7 +17227,9 @@ bluetooth.startIOPinService()</pre>
                 try { res = _customLMFit(f, xs, yData, po, paramNames, { maxIter: 80 }); }
                 catch { continue; }
                 if (res.error || !Number.isFinite(res.r2)) continue;
-                if (!best || res.r2 > best.r2) best = res;
+                // Una semilla posterior solo reemplaza a la mejor si es realmente
+                // mejor (no por redondeo): así, ante un empate, gana la primera.
+                if (!best || res.r2 > best.r2 + 1e-6) best = res;
                 if (best && best.r2 > 0.99999) break;   // ya es prácticamente perfecto
             }
             if (!best) {
@@ -17521,7 +17619,7 @@ bluetooth.startIOPinService()</pre>
                 case 'logarithmic': model = '<b>y = a·ln(x) + b</b>'; break;
                 case 'inverse': model = '<b>y = a/x + b</b>'; break;
                 case 'sinusoidal': model = '<b>y = A·sin(ω·x + φ) + C</b>'; break;
-                case 'saturating': model = '<b>y = A − B·e^(−k·x)</b> &nbsp;(crecimiento con saturación: A es el valor final/asíntota, k = 1/τ la rapidez de aproximación)'; break;
+                case 'saturating': model = '<b>y = A − B·e^(−k·x)</b> &nbsp;(la magnitud tiende a un valor final, subiendo o bajando: A es ese valor final/asíntota, k = 1/τ la rapidez de aproximación; B es negativo cuando la curva baja, como en un enfriamiento)'; break;
                 case 'custom': model = '<b>y = ' + _escHtml(fitResult.expr || '') + '</b> &nbsp;(ecuación propia, ajustada por mínimos cuadrados no lineal)'
                     + (fitResult.xShift ? '<br><span style="color:#546e7a;">x se mide desde el inicio del tramo (x = 0 en el primer punto), así los parámetros tipo τ quedan relativos al inicio.</span>' : ''); break;
                 default: model = '';
@@ -21159,9 +21257,11 @@ bluetooth.startIOPinService()</pre>
             const expr = (exprEl && exprEl.value || '').trim();
             let names = [];
             if (expr) { try { names = detectCustomParams(expr); } catch (e) { /* ecuación incompleta: aún no mostramos params */ } }
-            // Preservar valores ya tipeados (y las marcas de "Fijar")
-            const prev = {}, prevFix = {};
-            cont.querySelectorAll('input[data-pname]').forEach(inp => { prev[inp.dataset.pname] = inp.value; });
+            // Preservar valores ya tipeados (y las marcas de "Fijar"). También se
+            // recuerda cuáles escribió el usuario: el «1» que viene puesto no es un
+            // valor inicial elegido, y el ajuste lo trata como «sin dato».
+            const prev = {}, prevFix = {}, prevTouched = {};
+            cont.querySelectorAll('input[data-pname]').forEach(inp => { prev[inp.dataset.pname] = inp.value; if (inp.dataset.ptouched) prevTouched[inp.dataset.pname] = true; });
             cont.querySelectorAll('input[data-pfix]').forEach(inp => { prevFix[inp.dataset.pfix] = inp.checked; });
             if (names.length === 0) { cont.innerHTML = ''; return; }
             const tI = translations[currentLanguage] || {};
@@ -21172,12 +21272,21 @@ bluetooth.startIOPinService()</pre>
                 const v = (prev[n] != null && prev[n] !== '') ? prev[n] : '1';
                 html += `<div style="display:flex; align-items:center; gap:6px; margin:3px 0;">`
                       + `<label style="flex:0 0 auto; min-width:54px; margin:0; font-family:monospace; font-size:0.8rem; text-transform:none;">${_escHtml(n)} =</label>`
-                      + `<input type="number" step="any" data-pname="${_escHtml(n)}" value="${_escHtml(v)}" style="font-size:12px; flex:1; min-width:0; width:auto;">`
+                      + `<input type="number" step="any" data-pname="${_escHtml(n)}"${prevTouched[n] ? ' data-ptouched="1"' : ''} value="${_escHtml(v)}" style="font-size:12px; flex:1; min-width:0; width:auto;">`
                       + `<label style="flex:0 0 auto; margin:0; font-size:0.72rem; text-transform:none; display:flex; align-items:center; gap:3px; cursor:pointer;"><input type="checkbox" data-pfix="${_escHtml(n)}" ${prevFix[n] ? 'checked' : ''} style="margin:0; width:auto;">${_escHtml(fixTxt)}</label>`
                       + `</div>`;
             });
             cont.innerHTML = html;
         }
+
+        // Marca los valores iniciales que el usuario escribió a mano (ver arriba).
+        (function () {
+            const cont = document.getElementById('customFitParams');
+            if (cont) cont.addEventListener('input', (e) => {
+                const el = e.target;
+                if (el && el.dataset && el.dataset.pname) el.dataset.ptouched = '1';
+            });
+        })();
 
         const _fitTypeSel = document.getElementById('fitType');
         if (_fitTypeSel) {
@@ -21698,9 +21807,7 @@ bluetooth.startIOPinService()</pre>
                 case 'logarithmic': return `y = ${fmtNum(c[0])}·ln(x) ${sgn(c[1])} ${fmtNum(c[1])}`;
                 case 'inverse': return `y = ${fmtNum(c[0])}/x ${sgn(c[1])} ${fmtNum(c[1])}`;
                 case 'sinusoidal': return `y = ${fmtNum(c[0])}·sin(${fmtNum(c[1])}x ${sgn(c[2])} ${fmtNum(c[2])}) ${sgn(c[3])} ${fmtNum(c[3])}`;
-                case 'saturating': return Math.abs(x0) < 1e-9
-                    ? `y = ${fmtNum(c[0])} − ${fmtNum(c[1])}·e^(−${fmtNum(c[2])}x)`
-                    : `y = ${fmtNum(c[0])} − ${fmtNum(c[1])}·e^(−${fmtNum(c[2])}·(x − ${fmtNum(x0)}))`;
+                case 'saturating': return _saturatingEquationText(c[0], c[1], c[2], x0);
                 case 'custom': return `y = ${(ctx && ctx.expr) || ''}`;
                 default: return '';
             }
@@ -21827,10 +21934,13 @@ bluetooth.startIOPinService()</pre>
                     try { paramNames = detectCustomParams(expr); }
                     catch (e) { uiAlert(tr('alertCustomBadExpr') + e.message); return; }
                     if (paramNames.length === 0) { uiAlert(tr('alertCustomNoParams')); return; }
+                    // Solo cuentan como valor inicial los que escribió el usuario. El
+                    // «1» que viene puesto se pasa como null: fitCustom elige el
+                    // arranque (y en una oscilación, la frecuencia de los datos).
                     const initialValues = paramNames.map(n => {
                         const inp = document.querySelector(`#customFitParams input[data-pname="${n}"]`);
-                        const v = inp ? parseFloat(inp.value) : NaN;
-                        return Number.isFinite(v) ? v : 1;
+                        const v = (inp && inp.dataset.ptouched) ? parseFloat(inp.value) : NaN;
+                        return Number.isFinite(v) ? v : null;
                     });
                     const degCb = document.getElementById('customAnglesDeg');
                     fitOpts = { expr, paramNames, initialValues, degrees: !!(degCb && degCb.checked) };
