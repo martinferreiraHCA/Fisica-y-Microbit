@@ -24777,6 +24777,13 @@ bluetooth.startIOPinService()</pre>
                 return;
             }
 
+            // Si la lectura en vivo sigue en marcha, primero se detiene (lo mismo
+            // que tocar DETENER). Si no, la captura seguiría corriendo en la vista
+            // principal y sus datos se mezclarían con los registrados.
+            if (!smState.stopped && (state.isCollecting || state.isConnected || state.isBluetooth)) {
+                smStopCapture();
+            }
+
             // Transfer registered data to rawData (including photos)
             const timeUnitValue = parseFloat(document.getElementById('timeUnit').value);
             const baseTime = Date.now();
