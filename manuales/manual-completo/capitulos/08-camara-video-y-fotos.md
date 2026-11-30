@@ -93,7 +93,7 @@ Para experimentos lentos (una planta que crece, hielo que se derrite, una reacci
 | «Por intervalo de tiempo» | Saca una foto cada tantos segundos. El intervalo se elige entre 1 y 3600 s (5 s por defecto). |
 | «Al registrar dato» | Saca una foto con cada dato que llega. Pensado para programas que envían pocos datos. |
 
-![](../img/d06-seccion-video.png){w=7}
+![](../img/d06-seccion-video.png){w=6.2}
 *La sección «VIDEO» con las fotos por intervalo activadas.*
 
 Al sacar una foto la vista de la cámara hace un destello blanco. Después de la primera aparece el botón «VER GALERÍA DE FOTOS (N)», que abre una grilla con todas, cada una con su número, la hora y el punto de datos al que corresponde.

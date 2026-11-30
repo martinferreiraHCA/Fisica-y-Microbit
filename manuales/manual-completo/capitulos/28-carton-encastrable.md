@@ -73,7 +73,7 @@ Las piezas más grandes que una hoja se reparten en varias, con franjas marcadas
 
 ## Las descargas
 
-![](../img/r04-carton-acciones.png)
+![](../img/r04-carton-acciones.png){w=14}
 *Las acciones del modo cartón.*
 
 | Botón | Qué se obtiene | Para qué |
@@ -92,7 +92,7 @@ La casilla «Numerar las piezas en las hojas» imprime un número en cada pieza,
 
 «DESCARGAR SVG PARA LÁSER…» abre un cuadro donde se indica **qué material hay**: uno o varios pedazos, con su ancho, su alto y la cantidad. Hay tamaños preparados (A4, A3, 300 × 200, 600 × 400…).
 
-![](../img/r03-carton-laser.png){w=10}
+![](../img/r03-carton-laser.png){w=9}
 *«SVG para corte láser · zona de corte».*
 
 La página acomoda las piezas enteras en esos pedazos, aprovechando el espacio, y muestra una vista previa con el porcentaje de aprovechamiento. Si alguna no entra, lo avisa. Se puede ajustar el margen al borde y la separación entre piezas, y permitir que las gire. En los archivos, el negro es para cortar y el azul para grabar.

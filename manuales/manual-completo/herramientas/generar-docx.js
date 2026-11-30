@@ -380,6 +380,12 @@ for it in zin.infolist():
         s, a = re.subn(r'<w:r>(?:(?!</w:r>).)*?«TOC_INI»</w:t></w:r>', lambda m: ini, s, flags=re.S)
         s, b = re.subn(r'<w:r>(?:(?!</w:r>).)*?«TOC_FIN»</w:t></w:r>', lambda m: fin, s, flags=re.S)
         if a != 1 or b != 1: print('aviso: marcas del índice', a, b)
+        # la librería deja todos los marcadores con el mismo número: se numeran en orden (inicio y fin de a pares)
+        n = [0]
+        def renum(m):
+            if m.group(1) == 'Start': n[0] += 1
+            return re.sub(r'w:id="\\d+"', 'w:id="%d"' % n[0], m.group(0))
+        s = re.sub(r'<w:bookmark(Start|End)\\b[^>]*/>', renum, s)
         data = s.encode('utf8')
     zout.writestr(it, data)
 zout.close(); zin.close(); shutil.move(tmp, src)
