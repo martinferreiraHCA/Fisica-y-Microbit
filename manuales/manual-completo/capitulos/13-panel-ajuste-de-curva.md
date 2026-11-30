@@ -35,7 +35,7 @@ El desplegable «Tipo de Ajuste» ofrece estas funciones:
 | «Logarítmico» | y = a·ln(x) + b | Crecimientos que se van frenando. |
 | «Inverso» | y = a/x + b | Proporcionalidad inversa (presión–volumen). |
 | «Sinusoidal» | y = A·sin(ωx + φ) + C | Oscilaciones: péndulo, resorte. |
-| «Crecimiento con saturación» | y = A − B·e^(−kx) | Magnitudes que **suben** hasta un valor límite: carga de un capacitor, calentamiento. |
+| «Crecimiento con saturación» | y = A − B·e^(−kx) | Magnitudes que **tienden a un valor final**, subiendo o bajando: carga de un capacitor, calentamiento, enfriamiento. |
 | «Personalizada» | La que escribas | Cualquier otra. |
 
 Algunos modelos tienen requisitos sobre los datos: el exponencial necesita valores de y positivos; el de potencia, x e y positivos; el logarítmico, x positivos; el inverso no admite x = 0; el sinusoidal necesita al menos 4 puntos.
@@ -153,10 +153,10 @@ Los recuadros de «Ejemplos (clic para usar)» cargan ecuaciones listas: una rec
 | Carga de un capacitor | `A*(1 - exp(-x/tau))` |
 | Oscilación amortiguada | `A*exp(-b*x)*sin(w*x + phi) + C` |
 
-Por cada parámetro aparece un casillero con un valor inicial (1 por defecto) y la casilla «Fijar». La página prueba sola varios puntos de partida; cambiá los valores iniciales solo si el ajuste no sale.
+Por cada parámetro aparece un casillero con un «1» y la casilla «Fijar». Ese 1 no es un dato: la página prueba sola varios puntos de partida y, si la ecuación tiene un `sin` o un `cos`, empieza por la frecuencia que se ve en los datos. Los valores que escribas a mano sí se usan como punto de partida; cambialos solo si el ajuste no sale.
 
 > [!TIP]
-> En una **oscilación**, escribí un valor inicial para la frecuencia (`w`). Se estima mirando la gráfica: si una oscilación completa dura T segundos, w ≈ 6,28 / T. Sin ese dato, el ajuste puede encontrar una frecuencia mucho mayor que también pasa por todos los puntos, pero que no es la real. Comprobá siempre que el resultado coincida con lo que se ve.
+> En una **oscilación**, comprobá que el resultado coincida con lo que se ve: si una oscilación completa dura T segundos, la frecuencia angular tiene que dar cerca de 6,28 / T. Si no coincide, escribí ese valor como inicial para `w` y repetí el ajuste.
 
 El enlace «❓ ¿Cómo se escribe?» abre una ayuda con estas reglas y más ejemplos.
 
@@ -189,7 +189,7 @@ Para cada tramo se puede:
 - cambiar su **color**;
 - cambiar su **modelo** con el desplegable («Automático (mejor)» o cualquiera de la lista). El tramo se recalcula al instante.
 
-> **Ejemplo.** En la figura, el tramo 1 es un «crecimiento con saturación» con k = 0,4534: como k = 1/τ, la constante de tiempo de la carga es τ = 1/0,4534 ≈ 2,2 s. El tramo 2 es una exponencial decreciente con exponente −0,4515: la descarga tiene prácticamente la misma constante de tiempo, como corresponde al mismo circuito.
+> **Ejemplo.** En la figura, los dos tramos salieron con el modelo «crecimiento con saturación». El tramo 1 sube hacia 3,1 V con k = 0,4534: como k = 1/τ, la constante de tiempo de la carga es τ = 1/0,4534 ≈ 2,2 s. El tramo 2 baja hacia un valor final prácticamente nulo (−0,006 ± 0,004 V) con k = 0,4429, es decir, τ ≈ 2,3 s: la descarga tiene casi la misma constante de tiempo, como corresponde al mismo circuito.
 
 Cosas a saber:
 

@@ -73,8 +73,8 @@ Después hay dos caminos:
 ![](../img/l04-sensores-grafica.png)
 *De vuelta en la pantalla principal: los seis registros, graficados. En la barra aparece el botón «FOTOS».*
 
-> [!WARNING]
-> Tocá **«DETENER» antes de «GENERAR GRÁFICA Y VOLVER»**. Si se vuelve con la lectura todavía en marcha, la captura sigue corriendo en la pantalla principal y los datos nuevos se mezclan con los registrados.
+> [!NOTE]
+> Si tocás «GENERAR GRÁFICA Y VOLVER» con la lectura todavía en marcha, la página la detiene primero, igual que «DETENER»: corta la lectura, desconecta la placa y apaga la cámara. A la pantalla principal pasan solo los datos registrados.
 
 > [!WARNING]
 > «GENERAR GRÁFICA Y VOLVER» **reemplaza** los datos que hubiera en la pantalla principal, sin preguntar. Si tenías una captura que querés conservar, usá antes otro espacio de trabajo (capítulo 16).

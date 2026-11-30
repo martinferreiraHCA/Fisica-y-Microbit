@@ -43,7 +43,7 @@ El filtro actúa **mientras se captura**. No limpia datos que ya están cargados
 
 ### «Sync video (30 FPS)»
 
-Al detener una captura con cámara, conserva solo un dato por cada cuadro del video. Se explica en el capítulo 8. Al marcar la casilla se despliega un texto que resume la ventaja y el compromiso.
+Al detener una captura con cámara, conserva solo un dato por cada cuadro del video. Se explica en el capítulo 8. Al marcar la casilla se despliega un texto que resume la ventaja y el compromiso. El número entre paréntesis sigue a los «FPS de grabación» elegidos en la sección «VIDEO».
 
 ### «Overlay: opacidad» y «Overlay: tamaño»
 

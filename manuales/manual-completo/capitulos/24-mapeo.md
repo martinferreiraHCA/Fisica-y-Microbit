@@ -204,7 +204,9 @@ La ventana muestra el resultado («E = … ± … V/m»), hacia dónde apunta el
 
 ### Análisis profesional
 
-«ANÁLISIS PROFESIONAL» abre una pantalla con gráficas de mayor calidad, pensadas para un informe.
+«ANÁLISIS PROFESIONAL» abre una pantalla con gráficas de mayor calidad, pensadas para un informe. Tiene dos pestañas: «CAMPO 2D», con el mapa, y «ANÁLISIS 1D», para estudiar la magnitud a lo largo de una línea. «← VOLVER» regresa al mapa.
+
+#### Campo 2D
 
 ![](../img/n13-mapeo-pro-2d.png)
 *«CAMPO 2D» en visualización «Combinado»: mapa, isolíneas con sus valores y líneas de campo.*
@@ -219,12 +221,47 @@ En «Visualización» se elige cómo se dibuja el mapa:
 | «Superficie 3D» | El valor como altura: una «loma» que se puede girar. |
 | «Combinado (publicable)» | Mapa, isolíneas y líneas de campo juntos. Es la opción por defecto. |
 
-«Densidad interp.» y «Densidad streamlines» ajustan el detalle del mapa y la cantidad de líneas de campo. Los botones «PNG» y «SVG» descargan la imagen, y «← VOLVER» regresa al mapa.
+«Densidad interp.» y «Densidad streamlines» ajustan el detalle del mapa y la cantidad de líneas de campo.
 
-Mientras esté dibujada, esta gráfica también se puede insertar en el informe desde el botón «IMAGEN» (capítulo 18).
+#### Análisis 1D
 
-> [!NOTE]
-> La pantalla tiene una segunda pestaña, «ANÁLISIS 1D», pensada para hacer cortes del mapa a lo largo de una línea y compararlos con modelos teóricos. En la versión del sitio con la que se hizo este manual esa pestaña **no se abre**. Para obtener la variación a lo largo de la cubeta con su recta de ajuste, usá «CALCULAR EL CAMPO (V EN FUNCIÓN DE X)», en el paso 5.
+«ANÁLISIS 1D» toma los valores **sobre una línea** del mapa (un corte) y los compara con un modelo teórico.
+
+![](../img/n14-mapeo-pro-1d.png)
+*«ANÁLISIS 1D»: un corte entre las dos placas, con la recta ajustada (arriba) y los residuos (abajo).*
+
+1. **«Definir corte».** En «Modo» se elige la línea: «Horizontal (y constante)», «Vertical (x constante)» o «Coordenadas explícitas», de un punto (x₁, y₁) a otro (x₂, y₂). «N° muestras» es la cantidad de puntos que se toman sobre ella (100 por defecto). La gráfica muestra el valor en función de la posición a lo largo del corte.
+2. **«Modelo teórico».** En «Plantilla» hay funciones listas: «Lineal», «Placas paralelas», «Carga puntual», «Dipolo», «Cuadrado inverso», «Decaimiento exp.», «Gaussiana» y «Cilindro coaxial (cuba)». La «Expresión f(x)» se puede editar o escribir desde cero.
+3. **«Parámetros».** Cada uno tiene su valor de partida y la casilla «ajustar». Sin la marca, ese parámetro queda fijo en el valor escrito. «+ AGREGAR PARÁMETRO» suma otro.
+4. **«AJUSTAR MODELO»** busca los valores que mejor siguen los datos. «RECALCULAR SIN AJUSTAR» solo dibuja el modelo con los valores escritos, para probar a mano.
+
+Abajo, «RESULTADOS DEL AJUSTE» informa si el ajuste convergió, la cantidad de puntos, χ², R² y cada parámetro con su incertidumbre. Los **residuos** (dato menos modelo) deberían quedar repartidos a los dos lados del cero; si dibujan una curva, el modelo no describe del todo los datos.
+
+«CSV DEL CORTE» descarga los puntos del corte, con el modelo y los residuos si hay un ajuste.
+
+> **Ejemplo.** En la figura, el corte va de x = 2 cm a x = 12 cm por el medio de la cubeta, entre las dos placas. La plantilla «Lineal» da a = 0,167 V/cm con R² = 0,9997: el campo entre las placas vale 0,167 V/cm, es decir, unos 17 V/m. Es prácticamente el valor que da «CALCULAR EL CAMPO» (17,1 V/m), que en lugar de una sola línea promedia todas las filas.
+
+En las dos pestañas, los botones «PNG» y «SVG» descargan la gráfica que se está viendo. Mientras estén dibujadas, las dos gráficas también se pueden insertar en el informe desde el botón «IMAGEN» (capítulo 18).
+
+## Medir a lo largo de una línea
+
+No todas las prácticas necesitan un mapa. Para estudiar cómo cambia una magnitud **sobre una línea** —la tensión a lo largo de un trazo de grafito, la iluminación al alejarse de una lámpara, el campo sobre el eje de un imán— alcanza con una sola fila de puntos.
+
+![](../img/n15-mapeo-linea-grilla.png)
+*Una grilla de una sola fila: 21 puntos, uno por centímetro.*
+
+1. En el paso 1, elegí la práctica. Para una magnitud propia, «Otra magnitud / carga a mano».
+2. Abrí «Ajustar grilla y magnitud». En «Magnitud medida» elegí el tipo (o escribí el nombre y la unidad).
+3. En «Dimensiones» escribí: «Ancho», el largo de la línea; «Alto», 1; «Paso X», la separación entre puntos; «Paso Y», un valor mayor que el alto (2, por ejemplo). Tocá «GENERAR GRILLA»: queda una sola fila.
+4. Programá, conectá y medí como siempre (pasos 2 a 4): la punta recorre la fila de un extremo al otro.
+5. «ANÁLISIS PROFESIONAL» abre directamente en «ANÁLISIS 1D», con los puntos medidos. No hay corte que definir: elegí la plantilla y tocá «AJUSTAR MODELO».
+
+![](../img/n17-mapeo-linea-1d.png)
+*Los 21 puntos de la línea con la recta ajustada y sus residuos.*
+
+Con una sola fila la pantalla del mapa muestra solo los puntos, sin isolíneas ni flechas, y la pestaña «CAMPO 2D» no se usa.
+
+> **Ejemplo · Resistencia de un trazo de grafito.** Dibujá con un lápiz blando una franja gruesa de 20 cm sobre un papel. Conectá un extremo a GND y el otro a 3V, y recorré el trazo con la punta de prueba, tocando cada centímetro. La tensión crece en proporción a la distancia: en la figura, la plantilla «Lineal» da a = 0,128 V/cm con R² = 0,9999. Como por todo el trazo pasa la misma corriente, esa recta muestra que **la resistencia es proporcional al largo**. Si además medís la corriente I, la resistencia por centímetro es a / I.
 
 ## Guardar el trabajo de MAPEO
 

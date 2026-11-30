@@ -70,13 +70,13 @@ El video queda en la memoria de la página mientras la pestaña esté abierta. �
 
 ## Un dato por cada cuadro: «Sync video (30 FPS)»
 
-La micro:bit puede enviar 50 o 100 datos por segundo, pero el video tiene 30 cuadros por segundo. Muchos datos quedan «entre» dos cuadros.
+La micro:bit puede enviar 50 o 100 datos por segundo, pero el video tiene 30 cuadros por segundo (o los que elijas en «FPS de grabación»). Muchos datos quedan «entre» dos cuadros.
 
-La casilla «Sync video (30 FPS)», en la sección «VARIABLES», resuelve eso: al detener la captura, la página **conserva solo los datos que coinciden con un cuadro** del video y descarta los demás.
+La casilla «Sync video (30 FPS)», en la sección «VARIABLES», resuelve eso: al detener la captura, la página **conserva solo los datos que coinciden con un cuadro** del video y descarta los demás. El número del rótulo es el de «FPS de grabación»: con 15 FPS dice «Sync video (15 FPS)» y quedan unos 15 datos por segundo.
 
 | | Con «Sync video» | Sin «Sync video» |
 |---|---|---|
-| Datos que quedan | Uno por cuadro (unos 30 por segundo) | Todos |
+| Datos que quedan | Uno por cuadro (unos 30 por segundo, con 30 FPS) | Todos |
 | Ventaja | Cada punto de la tabla corresponde exactamente a una imagen. | Máxima resolución en el tiempo. |
 | Conviene para | Analizar el video cuadro a cuadro. | Fenómenos rápidos, ajustes de curva finos. |
 
@@ -97,6 +97,14 @@ Para experimentos lentos (una planta que crece, hielo que se derrite, una reacci
 *La sección «VIDEO» con las fotos por intervalo activadas.*
 
 Al sacar una foto la vista de la cámara hace un destello blanco. Después de la primera aparece el botón «VER GALERÍA DE FOTOS (N)», que abre una grilla con todas, cada una con su número, la hora y el punto de datos al que corresponde.
+
+Con «Por intervalo de tiempo» aparece además la casilla **«Conservar datos intermedios»**:
+
+- **Marcada** (por defecto): se guardan todos los datos que llegan, haya o no foto.
+- **Desmarcada:** al tocar «DETENER» queda **un solo dato por cada foto**, el que estaba llegando cuando se sacó. Sirve para tener una tabla corta, con una fila por imagen.
+
+> [!WARNING]
+> Igual que con «Sync video», el descarte se hace al detener y no se puede revertir. Si la captura termina antes de la primera foto, no se descarta nada.
 
 > [!NOTE]
 > «Al registrar dato» con un programa que envía 20 datos por segundo llena la memoria en poco tiempo. Usalo solo con envíos lentos (uno por segundo o menos), o usá el modo SENSORES (capítulo 21), que saca una foto cada vez que **vos** decidís registrar un dato.

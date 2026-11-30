@@ -60,7 +60,7 @@ Casi la mitad de los problemas se resuelven con estas tres:
 | «No hay video grabado» | La captura se hizo sin la cámara prendida. | Prender «CÁMARA» **antes** de «CAPTURAR». |
 | «Este punto fue capturado antes de iniciar la grabación» | La cámara se prendió con la captura ya empezada. | Ídem. |
 | La computadora se pone lenta | Video y datos a la vez exigen bastante. | Bajar los «FPS de grabación» y la frecuencia de envío. |
-| Quedaron muchos menos puntos de los capturados | Estaba marcada «Sync video (30 FPS)». | Es el comportamiento de esa opción (capítulo 8). Desmarcarla antes de capturar. |
+| Quedaron muchos menos puntos de los capturados | Estaba marcada «Sync video», o desmarcada «Conservar datos intermedios» con fotos por intervalo. | Es el comportamiento de esas opciones (capítulo 8). Revisarlas antes de capturar. |
 
 ## Gráficas y análisis
 
@@ -71,7 +71,7 @@ Casi la mitad de los problemas se resuelven con estas tres:
 | Se borraron puntos sin querer | La tecla Supr borra los puntos seleccionados. | Ctrl+Z. |
 | El ajuste no se parece a los datos | Modelo equivocado, o puntos que no corresponden al fenómeno. | Ajustar solo el tramo seleccionado; probar otro modelo; dar valores iniciales. |
 | R² muy bajo con datos que «se ven bien» | Se incluyeron el reposo inicial o el final. | Seleccionar solo el tramo útil. |
-| En una oscilación, la frecuencia ajustada es absurda | El ajuste encontró otra frecuencia que también pasa por los puntos. | Escribir un valor inicial para la frecuencia (capítulo 13). |
+| En una oscilación, la frecuencia ajustada no coincide con la que se ve | Con pocos puntos por oscilación, más de una frecuencia pasa por los mismos puntos. | Escribir un valor inicial para la frecuencia (capítulo 13). |
 | «Mostrar gráficas de derivadas» está deshabilitada | No hay un ajuste cuadrático. | Hacer primero un ajuste cuadrático de la posición. |
 | Los números tienen demasiados decimales | Formato numérico. | Bajar «Cifras significativas» en «CONFIGURACIÓN DE GRÁFICAS». |
 

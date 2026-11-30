@@ -13,7 +13,9 @@ const bloque = async (nombre, fn) => { if (!solo || solo === nombre) { console.l
     await page.click('#connectBtn'); await sleep(page, 4500);
     await page.click('#extrasBtn'); await page.click('#desktopLabBtn'); await sleep(page, 1500);
     await shot(page, 'k01-lab-inicio');
-    await page.click('#dlabCaptureBtn'); await sleep(page, 7000);
+    await page.click('#dlabCaptureBtn'); await sleep(page, 4200);
+    await shot(page, 'k02-lab-capturando');   // la gráfica y la tabla se van armando en vivo
+    await sleep(page, 2800);
     await page.click('#dlabCaptureBtn'); await sleep(page, 2500);
     // recorrer: elegir un punto en la tabla
     await page.evaluate(() => { const r = document.querySelectorAll('#dlabTableBody tr')[45]; if (r) r.click(); }); await sleep(page, 1200);

@@ -97,7 +97,7 @@ La ordenada al origen (−0,064 ± 0,060 cm) es compatible con cero, como corres
 **Resultado.** Con el archivo de ejemplo:
 
 - carga: y = 3,1 − 3,096·e^(−0,4534·x), es decir, k = 0,4534 s⁻¹ y τ = 1/k = **2,2 s**;
-- descarga: exponente −0,4515 s⁻¹, es decir, τ = **2,2 s**.
+- descarga: y = −0,006 + 3,309·e^(−0,4429·(x − 11,8)), es decir, k = 0,4429 s⁻¹ y τ = **2,3 s**. El valor final (−0,006 ± 0,004 V) es compatible con cero: el capacitor se descarga del todo.
 
 La teoría dice τ = R·C. Con R = 10 kΩ y C = 220 µF: τ = 10 000 × 0,000220 = 2,2 s.
 
@@ -120,19 +120,19 @@ La teoría dice τ = R·C. Con R = 10 kΩ y C = 220 µF: τ = 10 000 × 0,000220
 1. Nombre: «Temperatura (°C)».
 2. En «CONFIGURACIÓN DE GRÁFICAS», «Unidad tiempo»: «Minutos».
 3. «CAPTURAR» y dejar correr 20 o 30 minutos. «DETENER».
-4. En «AJUSTE DE CURVA»: modelo «Personalizada», con la ecuación `a*exp(-b*x) + c` (está entre los ejemplos de un clic). «REALIZAR AJUSTE».
+4. En «AJUSTE DE CURVA»: modelo «Crecimiento con saturación» y «REALIZAR AJUSTE». A pesar del nombre, el modelo sirve para cualquier magnitud que tiende a un valor final, también bajando.
 
 ![](../img/y02-enfriamiento-ajuste.png)
-*El enfriamiento del agua, en minutos, con su ajuste exponencial.*
+*El enfriamiento del agua, en minutos, con su ajuste.*
 
-**Resultado.** Con el archivo de ejemplo: a = 47,98, b = 0,0772 min⁻¹ y c = 21,54, con R² = 1.
+**Resultado.** Con el archivo de ejemplo: y = 21,54 + 47,97·e^(−0,07716·x), con R² = 1. En la forma del modelo, y = A − B·e^(−k·x):
 
-- **c = 21,5 °C** es la temperatura a la que tiende el agua: la del ambiente.
-- **a = 48 °C** es la diferencia inicial con el ambiente (el agua empezó en unos 69,5 °C).
-- **1/b = 13 minutos** es la constante de tiempo: cada 13 minutos, la diferencia con el ambiente se reduce a un 37 %.
+- **A = 21,5 °C** es el valor final, la temperatura a la que tiende el agua: la del ambiente.
+- **B = −48 °C**: su valor absoluto es la diferencia inicial con el ambiente (el agua empezó en unos 69,5 °C). Es negativo porque la curva baja.
+- **1/k = 13 minutos** es la constante de tiempo: cada 13 minutos, la diferencia con el ambiente se reduce a un 37 %.
 
 > [!NOTE]
-> Para un enfriamiento conviene la ecuación personalizada y no el modelo «Crecimiento con saturación», que está pensado para magnitudes que **suben** hacia un límite.
+> El modo «Automático» elige este mismo modelo para estos datos. Con «Personalizada» y la ecuación `a*exp(-b*x) + c` se llega a los mismos números.
 
 **Para seguir:** medí la temperatura ambiente con otro termómetro y comparala con c en «Comparación teórico vs experimental». Repetí con el vaso tapado, o con otro recipiente, en otro espacio de trabajo.
 
@@ -160,7 +160,7 @@ La teoría dice τ = R·C. Con R = 10 kΩ y C = 220 µF: τ = 10 000 × 0,000220
 A*exp(-b*x)*sin(w*x + phi) + C
 ```
 
-Antes de ajustar, escribí un **valor inicial para w**: 6,28 / 1,8 ≈ 3,5.
+No hace falta escribir valores iniciales: la página estima sola la frecuencia de la oscilación.
 
 ![](../img/y03-oscilacion-ajuste.png)
 *La oscilación completa con su ajuste: una onda cuya amplitud decae exponencialmente.*
@@ -170,8 +170,8 @@ Antes de ajustar, escribí un **valor inicial para w**: 6,28 / 1,8 ≈ 3,5.
 - período: T = 6,28 / 3,456 = **1,82 s**;
 - amortiguamiento: 1/b = **9,0 s**. En ese tiempo la amplitud cae a un 37 % de la inicial.
 
-> [!WARNING]
-> Sin el valor inicial de w, el ajuste puede dar una frecuencia mucho más alta que también pasa por todos los puntos (por ejemplo, 66 en lugar de 3,46). Si el período que resulta no coincide con el que se ve en la gráfica, repetí el ajuste con un valor inicial.
+> [!TIP]
+> Comprobá siempre que el período que resulta coincida con el que se ve en la gráfica (aquí, unos 1,8 s). Si no coincide, escribí un valor inicial para w (6,28 / 1,8 ≈ 3,5) y repetí el ajuste.
 
 **Para seguir:** filmá la oscilación con «CÁMARA» y recorrela en el modo LAB (capítulo 20); o medí el período con el modo delta (capítulo 14) entre dos máximos seguidos y comparalo con el del ajuste.
 
@@ -182,5 +182,5 @@ Antes de ajustar, escribí un **valor inicial para w**: 6,28 / 1,8 ≈ 3,5.
 | Plano inclinado | Captura (ultrasonido) | Tiempo cero, selección del tramo | Cuadrático; derivadas |
 | Ley de Hooke | Tabla de valores | Eje X = masa; solo puntos | Lineal |
 | Capacitor | Captura (pin analógico) | — | Ajuste por tramos |
-| Enfriamiento | Captura lenta (sonda) | Unidad de tiempo en minutos | Personalizada (exponencial con valor final) |
+| Enfriamiento | Captura lenta (sonda) | Unidad de tiempo en minutos | Crecimiento con saturación |
 | Oscilación | Captura por Bluetooth | Estimar el período | Sinusoidal o personalizada |

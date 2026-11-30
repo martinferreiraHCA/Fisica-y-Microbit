@@ -80,7 +80,7 @@ La última sección muestra todos los puntos en forma de tabla.
 La tabla muestra **200 filas por página**; abajo aparecen los botones «◀ Anteriores» y «Siguientes ▶». Durante una captura muestra las últimas filas.
 
 > [!NOTE]
-> Al corregir un valor, la celda no acepta quedar vacía ni el valor 0: en esos casos conserva el número anterior. Para anular un punto, borralo con «×».
+> Al corregir un valor se acepta cualquier número, también el 0. Si la celda queda vacía, vuelve el número anterior: para anular un punto, borralo con «×».
 
 ## Un orden de trabajo recomendado
 

@@ -37,8 +37,10 @@ A la derecha de la barra superior, un recuadro muestra el estado: «CONECTADO»,
 ![](../img/k01-lab-inicio.png)
 *El modo LAB antes de capturar, con la cámara en vivo.*
 
-> [!NOTE]
-> Mientras la captura está en marcha, la gráfica y la tabla del modo LAB pueden quedar quietas, mostrando solo los primeros puntos; al tocar «DETENER» aparece la captura completa. Los datos se están guardando igual. Si necesitás **ver la curva dibujarse en vivo**, capturá desde la pantalla principal y entrá a LAB después para analizarla.
+Mientras se captura, la gráfica se va dibujando, la tabla se va completando y el cursor de la barra de tiempo acompaña al último punto. Abajo a la izquierda se leen su número, el tiempo y los valores de ese instante.
+
+![](../img/k02-lab-capturando.png)
+*El modo LAB durante la captura: la curva y la tabla se arman en vivo, junto a la imagen de la cámara.*
 
 > [!WARNING]
 > Si tocás «CAPTURAR» sin placa conectada, no pasa nada: el estado muestra «DESCONECTADO».
