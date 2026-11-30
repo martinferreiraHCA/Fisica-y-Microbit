@@ -31052,9 +31052,12 @@ bluetooth.startIOPinService()</pre>
               // no se duplique con el de modo Puntos.
             }
           } else if (vizMode !== 'points' && !this._vizWarned) {
-            // Aviso una sola vez por carga de página: necesitan más datos.
+            // Aviso una sola vez por carga de página: necesitan más datos. Con una
+            // sola fila o columna no hay mapa que dibujar, por más puntos que haya.
             this._vizWarned = true;
-            this._toast('Necesitás al menos 3 puntos para visualizar');
+            this._toast(this._isLineGrid()
+              ? 'Con una sola línea de puntos se ven los puntos; el ajuste está en «Análisis profesional».'
+              : 'Necesitás al menos 3 puntos para visualizar');
           }
 
           this._drawElectrodes(ctx, ox, oy, s);
@@ -37555,6 +37558,7 @@ bluetooth.startIOPinService()</pre>
     'Ingresá un offset numérico': { en: 'Enter a numeric offset', pt: 'Insira um deslocamento numérico' },
     'Marcá al menos un parámetro como ajustable': { en: 'Mark at least one parameter as adjustable', pt: 'Marque ao menos um parâmetro como ajustável' },
     'Nada que guardar': { en: 'Nothing to save', pt: 'Nada para salvar' },
+    'Con una sola línea de puntos se ven los puntos; el ajuste está en «Análisis profesional».': { en: 'With a single line of points only the points are shown; the fit is in “Professional analysis”.', pt: 'Com uma única linha de pontos veem-se os pontos; o ajuste está em «Análise profissional».' },
     'Necesitás al menos 3 puntos para visualizar': { en: 'You need at least 3 points to visualize', pt: 'Você precisa de ao menos 3 pontos para visualizar' },
     'Necesitás al menos 4 puntos medidos para análisis profesional': { en: 'You need at least 4 measured points for professional analysis', pt: 'Você precisa de ao menos 4 pontos medidos para análise profissional' },
     'No hay huecos para rellenar': { en: 'There are no gaps to fill', pt: 'Não há lacunas para preencher' },
