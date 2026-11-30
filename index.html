@@ -15433,6 +15433,7 @@ bluetooth.startIOPinService()</pre>
         let renderLoopId = null;             // ID del requestAnimationFrame
         let lastRenderTime = 0;              // Timestamp del último render efectivo
         let lastExpChartUpdate = 0;          // Último refresco de la gráfica del modo experimento
+        let lastDlabLiveUpdate = 0;          // Último refresco en vivo del modo LAB de escritorio
         let currentYMin = {};                // {chartIdx: currentMin} - escala Y en vivo
         let currentYMax = {};                // {chartIdx: currentMax} - escala Y en vivo
         let scaleInitialized = {};           // {chartIdx: bool}
@@ -15619,6 +15620,16 @@ bluetooth.startIOPinService()</pre>
                         // Mover el slider al último punto para que se vea la gráfica construyéndose
                         const slider = document.getElementById('expTimelineBar');
                         slider.value = slider.max;
+                    }
+
+                    // Lo mismo para el modo LAB de escritorio. Sin esto su gráfica
+                    // y su tabla quedaban quietas hasta DETENER: dlabAutoUpdate solo
+                    // se llama desde updateDisplay, que no corre durante la captura.
+                    if (timestamp - lastDlabLiveUpdate >= EXP_LIVE_INTERVAL &&
+                        typeof dlabLiveUpdate === 'function' &&
+                        document.getElementById('desktopLabMode').classList.contains('active')) {
+                        lastDlabLiveUpdate = timestamp;
+                        dlabLiveUpdate(timestamp);
                     }
                 }
 
@@ -25955,6 +25966,35 @@ bluetooth.startIOPinService()</pre>
             }
             html += `</div>`;
             container.innerHTML = html;
+        }
+
+        // Refresco en vivo del LAB de escritorio: lo llama el loop de renderizado
+        // durante la captura (a lo sumo cada EXP_LIVE_INTERVAL ms). La gráfica se
+        // actualiza en cada llamada; la tabla reconstruye su DOM, así que va una
+        // vez por segundo.
+        let dlabLastLiveTable = 0;
+        function dlabLiveUpdate(now) {
+            dlabUpdateTimeline();
+            // El cursor acompaña al último punto, para ver la gráfica construirse.
+            const slider = document.getElementById('dlabTimelineBar');
+            if (slider) slider.value = slider.max;
+            const n = state.rawData.length;
+            if (n > 0) {
+                const d = state.rawData[n - 1];
+                const timeUnitValue = parseFloat(document.getElementById('timeUnit').value);
+                const t = (d.time - state.timeZeroOffset) / timeUnitValue;
+                let infoText = `#${n} | t=${t.toFixed(3)}`;
+                for (let v = 0; v < state.numVariables; v++) {
+                    infoText += ` | ${state.variables[v].name}=${d.values[v].toFixed(3)}`;
+                }
+                document.getElementById('dlabPointInfo').textContent = infoText;
+                document.getElementById('dlabTimeDisplay').textContent = t.toFixed(2) + ' s';
+            }
+            dlabUpdateChartData();
+            if (now - dlabLastLiveTable >= 1000) {
+                dlabLastLiveTable = now;
+                dlabUpdateTable();
+            }
         }
 
         // Auto-update desktop LAB when data changes during capture
