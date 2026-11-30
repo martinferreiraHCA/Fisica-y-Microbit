@@ -1,12 +1,13 @@
-# Circuitos (herramienta oculta)
+# Circuitos
 
 Editor de circuitos sencillo, con la estética de fisicabit. La interfaz y el
 esquemático van en blanco y negro (el único color son los cables). La
 protoboard tiene dos estilos: **Realista**, con dibujos a color parecidos a
 los de Tinkercad, y **Línea**, en blanco y negro, para imprimir.
 
-No tiene enlaces desde el sitio. Se entra por `fisicabit.com/circuitos/`, o
-desde el protocolo de práctico, que la abre embebida (`?embed=1`).
+Se entra desde el sitio por **EXTRAS → CIRCUITOS** (abre en una pestaña
+nueva), por `fisicabit.com/circuitos/` o `fisicabit.com/#circuitos`, o desde
+el protocolo de práctico, que la abre embebida (`?embed=1`).
 
 ## Dos editores en la misma herramienta
 
