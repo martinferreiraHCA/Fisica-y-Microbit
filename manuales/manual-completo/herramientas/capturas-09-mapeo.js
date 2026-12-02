@@ -1,5 +1,6 @@
 // Capturas del módulo MAPEO (EXTRAS → MAPEO): práctica de campo eléctrico en cubeta con agua.
 // La micro:bit simulada envía una lectura por punto (como al presionar el botón A).
+// El mapeo en una línea (1D) está en capturas-16-mapeo-linea.js.
 const { start, shot, clipOfText, sleep, TMP } = require('./harness');
 const path = require('path');
 (async () => {
@@ -84,37 +85,4 @@ const path = require('path');
   await shot(page, 'n14-mapeo-pro-1d');
   await browser.close();
 
-  // ---------- medir a lo largo de una línea: una sola fila de puntos (trazo de grafito de 20 cm) ----------
-  {
-    const { browser, page } = await start({ sim: true });
-    page.on('dialog', d => d.accept());
-    await page.evaluate(() => { __sim.program = () => null; });
-    await page.click('#extrasBtn'); await page.click('#btn-mapeo'); await sleep(page, 1500);
-    await page.selectOption('#mp-practice', 'custom'); await sleep(page, 400);
-    await page.locator('#mapeo-sidebar summary', { hasText: 'Ajustar grilla y magnitud' }).click(); await sleep(page, 400);
-    for (const [id, v] of [['mp-w', '20'], ['mp-h', '1'], ['mp-sx', '1'], ['mp-sy', '2']]) { await page.fill('#' + id, v); await page.locator('#' + id).press('Tab'); }
-    await page.click('#mp-gen'); await sleep(page, 900);
-    console.log('  grilla en línea:', JSON.stringify(await page.evaluate(() => ({ nx: __mapeoCtrl.grid.nx, ny: __mapeoCtrl.grid.ny }))));
-    await shot(page, 'n15-mapeo-linea-grilla');
-    // conexión y medición: la tensión crece en proporción a la distancia recorrida sobre el trazo
-    await page.locator('#mapeo-panel button:visible').filter({ hasText: /^3$/ }).first().click().catch(() => {}); await sleep(page, 600);
-    await page.evaluate(() => document.getElementById('mp-conn-usb').click()); await sleep(page, 2800);
-    let t = 9000, n = 0;
-    for (let k = 0; k < 60; k++) {
-      const a = await page.evaluate(() => { const a = __mapeoCtrl.activePoint; return a && a.value === null ? { x: a.x } : null; });
-      if (!a) break;
-      t += 900 + Math.round(Math.random() * 300);
-      await page.evaluate(([t, v]) => __sim.emit(t + ',' + v + '\n'), [t, (0.28 + 0.128 * a.x + (Math.random() - 0.5) * 0.03).toFixed(3)]);
-      n++; await sleep(page, 420);
-    }
-    console.log('  lecturas en la línea:', n);
-    await sleep(page, 1200);
-    await shot(page, 'n16-mapeo-linea-medida');
-    await page.evaluate(() => document.getElementById('mp-open-pro').click()); await sleep(page, 4000);
-    await plantilla(page, /Lineal/);
-    await page.click('#mp-1d-fit'); await sleep(page, 2200);
-    console.log('  línea 1D:', await page.evaluate(() => document.getElementById('mapeo-1d-results').innerText.replace(/\s+/g, ' ').slice(0, 220)));
-    await shot(page, 'n17-mapeo-linea-1d');
-    await browser.close();
-  }
 })().catch(e => { console.error(e); process.exit(1); });

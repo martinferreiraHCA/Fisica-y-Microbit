@@ -127,7 +127,7 @@ Los atajos de deshacer y borrar no actúan mientras el cursor está escribiendo 
 | `microbit_video_….mp4` o `.webm` | El video de la captura. | «DESCARGAR VIDEO» |
 | `sensores_….zip` | Los registros y las fotos del modo SENSORES. | «EXPORTAR .ZIP» |
 | `microbit-ejemplo.hex` | El programa de ejemplo. | «EJEMPLOS» |
-| `mapeo_….csv`, `.png`, `.svg` | Los datos y las gráficas de MAPEO. | Módulo MAPEO |
+| `mapeo_….csv`, `.png`, `.svg` | Los datos y las gráficas de MAPEO (`mapeo_linea_….png` es la del mapeo en una línea). | Módulo MAPEO |
 | `grafica_….png` / `.csv`, `analisis_video_movimiento.csv` | Las gráficas y la tabla del análisis de video. | «VIDEO + MOVIMIENTO» |
 | `tracker_vs_microbit.csv` | Las dos series comparadas. | «TRACKER» |
 | `.stl`, `.scad`, `.svg`, `.zip` | Las piezas y sus planos. | «PIEZAS 3D» y «CARTÓN ENCASTRABLE» |

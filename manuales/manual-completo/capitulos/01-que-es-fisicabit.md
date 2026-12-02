@@ -27,7 +27,7 @@ Casi todos los trabajos siguen estos cinco pasos, y la pantalla está ordenada d
 | Escribir el informe de laboratorio | «INFORME ▾» → «INFORME» | 18 |
 | Preparar la guía del práctico para la clase | «INFORME ▾» → «PROTOCOLO DE PRÁCTICO» | 19 |
 | Programar la micro:bit sin salir del sitio | «EXTRAS ▾» → «MAKECODE + FISICABIT» | 23 |
-| Mapear un campo punto por punto | «EXTRAS ▾» → «MAPEO» | 24 |
+| Medir punto por punto, sobre un plano o a lo largo de una línea | «EXTRAS ▾» → «MAPEO» | 24 |
 | Estudiar un movimiento a partir de un video | «EXTRAS ▾» → «VIDEO + MOVIMIENTO» o «TRACKER» | 25 y 26 |
 | Fabricar soportes, poleas o rampas | «EXTRAS ▾» → «PIEZAS 3D» o «CARTÓN ENCASTRABLE» | 27 y 28 |
 | Dibujar el montaje o el circuito | «EXTRAS ▾» → «GUÍAS DE ARMADO» o «CIRCUITOS» | 29 y 30 |

@@ -103,13 +103,14 @@ Requiere `npm install playwright` (con su Chromium) y, para `optimizar.py` y `ge
 | `capturas-06-camara-tiradas.js` | Cámara, tiradas, espacios de trabajo, tiempo cero | `d…`, `e…`, `h…`, `g25`–`g26` |
 | `capturas-07-informe.js` | Informe y protocolo de práctico | `i…`, `j…` |
 | `capturas-08-lab-sensores.js` | Modos LAB y SENSORES | `k…`, `l…` |
-| `capturas-09-mapeo.js` | MAPEO | `n…` |
+| `capturas-09-mapeo.js` | MAPEO en un plano (2D) y análisis profesional | `n01`–`n14` |
 | `capturas-10-video.js` | VIDEO + MOVIMIENTO | `o…` |
 | `capturas-11-extras.js` | Tracker, PIEZAS 3D, CARTÓN ENCASTRABLE, MakeCode | `p…`, `q…`, `r…`, `m…` |
 | `capturas-12-guias-circuitos.js` | GUÍAS DE ARMADO y CIRCUITOS | `s…`, `t…` |
 | `capturas-13-movil.js` | La página en el celular | `u…` |
 | `capturas-14-bloques.js` | Imágenes de los programas en bloques | `v…`, `m01` |
 | `capturas-15-practicas.js` | Las prácticas del capítulo 31 (y muestra los resultados de cada ajuste) | `y02`, `y03` |
+| `capturas-16-mapeo-linea.js` | MAPEO en una línea (1D): resistencia del grafito e iluminación en lux | `n15`–`n21` |
 
 Los que cubren varios temas aceptan el nombre del bloque para no repetir todo, por ejemplo
 `node capturas-06-camara-tiradas.js tiradas` o `node capturas-11-extras.js piezas3d`.
