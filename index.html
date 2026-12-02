@@ -4041,6 +4041,17 @@
         .mp-field-table tr.out td { color:#666; }
         .mp-el-grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:0 6px; }
         .mp-el-grid label { margin-bottom:8px; }
+        /* Tipo de mapeo: en un plano / en una línea */
+        .mp-dim { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:12px; }
+        .mp-dim .mapeo-btn { margin-top:0; padding:9px 4px; }
+        .mp-line-result { font-family:ui-monospace,Menlo,Consolas,monospace; font-size:11px; line-height:1.55; color:#e0e0e0; }
+        .mp-line-result b { color:#fff; }
+        .mp-luxc-row { display:grid; grid-template-columns:1fr 1fr auto; gap:8px; align-items:end; margin:10px 0; }
+        .mp-luxc-row label { display:block; font-size:11px; color:#9e9e9e; }
+        .mp-luxc-row input { width:100%; background:#101216; color:#fff; border:1px solid #444; padding:7px 8px; font-size:13px; margin-top:4px; }
+        .mp-luxc-table { width:100%; border-collapse:collapse; font-size:12px; margin:6px 0 10px; }
+        .mp-luxc-table th, .mp-luxc-table td { border-bottom:1px solid #2b303b; padding:5px 8px; text-align:right; }
+        .mp-luxc-table th { color:#9e9e9e; font-weight:600; }
         .mp-el-editor { border:1px solid #f9a825; padding:10px; margin-top:8px; }
         .mp-el-add { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
         .mp-el-add .mapeo-btn { margin-top:0; padding:8px 4px; }
@@ -26469,6 +26480,7 @@ bluetooth.startIOPinService()</pre>
             <div class="mapeo-mc-label">Sensor</div>
             <div class="mapeo-mc-sensors" style="flex-wrap:wrap;">
               <button class="mapeo-btn active" data-sensor="voltage">Voltaje (cubeta)</button>
+              <button class="mapeo-btn" data-sensor="resist">Resistencia (grafito)</button>
               <button class="mapeo-btn" data-sensor="light">Luz</button>
               <button class="mapeo-btn" data-sensor="magnet">Imán</button>
               <button class="mapeo-btn" data-sensor="sound">Sonido</button>
@@ -26904,6 +26916,16 @@ bluetooth.startIOPinService()</pre>
               { name: 'x0', value: 0,  fit: true }
             ]
           },
+          invcube: {
+            // Campo de un imán sobre su eje, lejos de él (dipolo): cae con el
+            // cubo de la distancia. C es el campo de fondo (el de la Tierra).
+            expr: 'k / (x - x0)^3 + C',
+            params: [
+              { name: 'k',  value: 1000, fit: true },
+              { name: 'x0', value: -5,   fit: true },
+              { name: 'C',  value: 0,    fit: true }
+            ]
+          },
           parallel: {
             expr: 'V1 + (V2 - V1) * (x - x1) / d',
             params: [
@@ -27187,6 +27209,12 @@ bluetooth.startIOPinService()</pre>
             <details class="mp-step" data-step="1">
               <summary><span class="mp-step-n">1</span><span class="mp-step-t">Práctica</span></summary>
               <div class="mp-step-body">
+                <div class="section-title" style="margin-top:0;">Tipo de mapeo</div>
+                <div class="mp-dim" id="mp-dim">
+                  <button type="button" class="mapeo-btn active" data-dim="2d" title="Medir punto por punto sobre una superficie: se obtiene un mapa">En un plano (2D)</button>
+                  <button type="button" class="mapeo-btn" data-dim="1d" title="Medir punto por punto a lo largo de una línea: se obtiene una gráfica en función de la posición">En una línea (1D)</button>
+                </div>
+                <div id="mp-plane-box">
                 <label>¿Qué vas a mapear?
                   <select id="mp-practice">
                     <option value="cubeta">Campo eléctrico en cubeta con agua</option>
@@ -27231,6 +27259,38 @@ bluetooth.startIOPinService()</pre>
                   <button class="mapeo-btn" id="mp-setup-help">Montaje y conexiones</button>
                   <button class="mapeo-btn" id="mp-tray-3d">Cubeta 3D para imprimir ↗</button>
                 </div>
+                </div>
+                <div id="mp-line-box" style="display:none;">
+                  <label>¿Qué vas a medir?
+                    <select id="mp-practice-1d">
+                      <option value="grafito">Resistencia de un trazo de grafito</option>
+                      <option value="luz">Iluminación al alejarse de una lámpara</option>
+                      <option value="iman">Campo magnético al alejarse de un imán</option>
+                      <option value="custom">Otra magnitud / carga a mano</option>
+                    </select>
+                  </label>
+                  <div class="mp-el-grid" style="grid-template-columns:1fr 1fr;">
+                    <label>Largo (cm)<input type="number" id="mp-line-len" value="20" min="2" max="200" step="0.5"></label>
+                    <label>Paso (cm)<input type="number" id="mp-line-step" value="1" min="0.1" max="20" step="0.1"></label>
+                  </div>
+                  <div id="mp-line-grafito">
+                    <label>Resistencia de referencia (kΩ)<input type="number" id="mp-line-rref" value="100" min="0.001" step="any"></label>
+                    <div class="mapeo-info" style="margin-top:0;">La micro:bit mide la tensión V en la punta y la página la pasa a resistencia: R = Rref · V / (3,3 − V).</div>
+                  </div>
+                  <div id="mp-line-src" style="display:none;">
+                    <label><span id="mp-line-d0-label">Distancia de la lámpara al primer punto (cm)</span><input type="number" id="mp-line-d0" value="10" min="0" max="500" step="0.5"></label>
+                  </div>
+                  <button class="mapeo-btn" id="mp-line-help">Montaje y conexiones</button>
+                </div>
+                <div id="mp-lux-box" style="display:none;">
+                  <div class="section-title">Pasar la lectura a lux</div>
+                  <div class="mp-el-grid" style="grid-template-columns:1fr 1fr;">
+                    <label>a<input type="number" id="mp-lux-a" step="any" min="0" placeholder="sin calibrar"></label>
+                    <label>b<input type="number" id="mp-lux-b" step="any" value="1"></label>
+                  </div>
+                  <div class="mapeo-info" id="mp-lux-info" style="margin-top:0;"></div>
+                  <button class="mapeo-btn" id="mp-lux-cal" title="Compara la lectura de la micro:bit con un luxómetro para obtener a y b">Calibrar con un luxómetro</button>
+                </div>
                 <button class="mapeo-btn primary" id="mp-practice-apply">Preparar la grilla</button>
                 <div class="mapeo-info" id="mp-info"></div>
                 <details class="mapeo-details mp-inner">
@@ -27254,7 +27314,7 @@ bluetooth.startIOPinService()</pre>
                         Etiqueta los ejes, colorbars y tooltips de toda la app. La matemática es la misma para cualquier campo escalar (luz, temperatura, voltaje, etc.).
                       </div>
                     </div>
-                    <div class="mapeo-subsection">
+                    <div class="mapeo-subsection" id="mp-dims-box">
                       <div class="section-title">Dimensiones</div>
                       <label>Ancho (cm)<input type="number" id="mp-w"  value="14" min="1" max="200" step="0.1"></label>
                       <label>Alto (cm) <input type="number" id="mp-h"  value="10" min="1" max="200" step="0.1"></label>
@@ -27332,6 +27392,21 @@ bluetooth.startIOPinService()</pre>
             <details class="mp-step" data-step="5">
               <summary><span class="mp-step-n">5</span><span class="mp-step-t">Resultado</span></summary>
               <div class="mp-step-body">
+                <div id="mp-res-1d" style="display:none;">
+                  <div class="section-title" style="margin-top:0;">Ajuste</div>
+                  <label>Modelo
+                    <select id="mp-line-model">
+                      <option value="linear">Recta: y = a·x + b</option>
+                      <option value="inv2">Inversa al cuadrado: y = k/d² + c</option>
+                      <option value="inv3">Inversa al cubo: y = k/d³ + c</option>
+                      <option value="none">Sin ajuste</option>
+                    </select>
+                  </label>
+                  <div class="mapeo-info mp-line-result" id="mp-line-result" style="margin-top:0;"></div>
+                  <button class="mapeo-btn" id="mp-line-pro" title="Abre el análisis profesional con más modelos, residuos e incertidumbres">Análisis 1D (más modelos)</button>
+                  <button class="mapeo-btn" id="mp-line-png">Guardar la gráfica (PNG)</button>
+                </div>
+                <div id="mp-res-2d">
                 <button class="mapeo-btn primary" id="mp-field" title="Promedia el potencial a cada distancia, grafica V en función de x y calcula el campo con la pendiente">Calcular el campo (V en función de x)</button>
                 <div class="section-title">Visualización</div>
                 <label>Modo
@@ -27356,6 +27431,7 @@ bluetooth.startIOPinService()</pre>
                 <div class="mapeo-info" style="font-size:10px; line-height:1.4; margin-top:6px;">
                   Visualizaciones publicables: isolíneas con etiquetas, streamlines,
                   superficie 3D interactiva. Exportación SVG/PNG en alta resolución.
+                </div>
                 </div>
 
                 <div class="section-title">Posprocesamiento</div>
@@ -27418,6 +27494,7 @@ bluetooth.startIOPinService()</pre>
               if (!Number.isFinite(v)) { this._toast('Valor inválido'); return; }
               this.activePoint.value = v;
             }
+            this.activePoint.raw = null;   // escrito a mano: no hay lectura que convertir
             // A mano también se avanza solo al punto siguiente (si está activado)
             const auto = $('mp-auto');
             if (raw !== '' && auto && auto.checked) {
@@ -27435,6 +27512,7 @@ bluetooth.startIOPinService()</pre>
           $('mp-active-erase').addEventListener('click', () => {
             if (this.activePoint) {
               this.activePoint.value = null;
+              this.activePoint.raw = null;
               $('mp-active-val').value = '';
               this._updateInfo();
               this._draw();
@@ -27763,13 +27841,78 @@ bluetooth.startIOPinService()</pre>
           if (g.sound === false) $('mp-sound').checked = false;
           if (!$('mp-practice').value) $('mp-practice').value = 'cubeta';
 
-          const syncPracticeBox = () => {
-            $('mp-cubeta-box').style.display = ($('mp-practice').value === 'cubeta') ? '' : 'none';
-          };
+          // Tipo de mapeo (plano / línea), práctica en línea y calibración a lux
+          this._line = null;
+          this._lux = { a: null, b: 1, cal: [] };
+          if (g.lux && typeof g.lux === 'object') {
+            this._lux = { a: Number.isFinite(g.lux.a) ? g.lux.a : null, b: Number.isFinite(g.lux.b) ? g.lux.b : 1, cal: Array.isArray(g.lux.cal) ? g.lux.cal.slice(0, 40) : [] };
+          }
+          if (g.practice1d && MapeoController.LINE_PRACTICES[g.practice1d]) $('mp-practice-1d').value = g.practice1d;
+          if (g.line && typeof g.line === 'object') {
+            if (g.line.length) $('mp-line-len').value = String(g.line.length);
+            if (g.line.step) $('mp-line-step').value = String(g.line.step);
+            if (Number.isFinite(g.line.d0)) $('mp-line-d0').value = String(g.line.d0);
+            if (g.line.rref) $('mp-line-rref').value = String(g.line.rref);
+          }
+          if (g.dim === '1d') $('mp-dim').querySelectorAll('.mapeo-btn').forEach(b => b.classList.toggle('active', b.dataset.dim === '1d'));
+          // Si ya había una línea preparada, vuelve a aparecer al recargar la página
+          if (g.prepared && g.dim === '1d' && g.line && MapeoController.LINE_PRACTICES[g.line.practice]) {
+            this._line = this._normalizeLine(g.line);
+            this._inputs.w.value = this._line.length; this._inputs.h.value = 1;
+            this._inputs.sx.value = this._line.step; this._inputs.sy.value = 2;
+            $('mp-line-model').value = this._line.model;
+          }
+          this._syncLuxInputs();
+          const syncPracticeBox = () => this._syncModeUI();
           syncPracticeBox();
+          this._syncMagnitude();
+          $('mp-dim').addEventListener('click', (e) => {
+            const b = e.target.closest('button[data-dim]');
+            if (!b) return;
+            $('mp-dim').querySelectorAll('.mapeo-btn').forEach(x => x.classList.toggle('active', x === b));
+            this._syncModeUI();
+          });
+          $('mp-practice-1d').addEventListener('change', () => this._syncModeUI());
+          // Medidas de la línea: si todavía no se midió nada, se aplican al cambiar
+          ['mp-line-len', 'mp-line-step'].forEach(id => {
+            $(id).addEventListener('change', () => {
+              const measured = this.grid ? this.grid.points.filter(p => p.value !== null).length : 0;
+              if (this._line && measured === 0) this._applyLine(true);
+            });
+          });
+          $('mp-line-d0').addEventListener('change', () => {
+            if (!this._line) return;
+            const v = parseFloat($('mp-line-d0').value);
+            this._line.d0 = Number.isFinite(v) ? Math.max(0, Math.min(500, v)) : 0;
+            this._saveLine(); this._updateInfo(); this._draw();
+          });
+          $('mp-line-rref').addEventListener('change', () => {
+            if (!this._line) return;
+            const v = parseFloat($('mp-line-rref').value);
+            if (!(v > 0)) { $('mp-line-rref').value = this._line.rref; this._toast('La resistencia de referencia tiene que ser mayor que cero'); return; }
+            this._line.rref = v;
+            this._saveLine(); this._reconvertAll();
+          });
+          $('mp-line-model').addEventListener('change', () => {
+            if (!this._line) return;
+            this._line.model = $('mp-line-model').value;
+            this._saveLine(); this._updateInfo(); this._draw();
+          });
+          $('mp-line-help').addEventListener('click', () => {
+            const k = $('mp-practice-1d').value;
+            const tit = { grafito: 'Montaje: resistencia de un trazo de grafito', luz: 'Montaje: iluminación y distancia', iman: 'Montaje: campo de un imán y distancia' }[k];
+            if (tit) this._showInfo(tit, this._lineHelpHTML(k));
+          });
+          $('mp-line-pro').addEventListener('click', () => this._openPro());
+          $('mp-line-png').addEventListener('click', () => this._exportLinePNG());
+          ['mp-lux-a', 'mp-lux-b'].forEach(id => $(id).addEventListener('change', () => {
+            const a = parseFloat($('mp-lux-a').value), b = parseFloat($('mp-lux-b').value);
+            this._setLux((a > 0) ? a : null, Number.isFinite(b) ? b : 1, this._lux.cal);
+          }));
+          $('mp-lux-cal').addEventListener('click', () => this._openLuxCal());
           // Si ya había una práctica de cubeta preparada, la cubeta y sus
           // electrodos vuelven a aparecer al recargar la página.
-          if (g.prepared && $('mp-practice').value === 'cubeta') {
+          if (g.prepared && g.dim !== '1d' && $('mp-practice').value === 'cubeta') {
             const w0 = parseFloat($('mp-tray-w').value) || 14, h0 = parseFloat($('mp-tray-h').value) || 10;
             const st = parseFloat($('mp-cubeta-step').value) || 2;
             this._inputs.w.value = w0; this._inputs.h.value = h0;
@@ -27897,9 +28040,11 @@ bluetooth.startIOPinService()</pre>
         // la cubeta, el dibujo de los electrodos.
         _applyPractice(quiet) {
           const $ = (id) => this.sidebar.querySelector('#' + id);
+          if (this._dimUI() === '1d') { this._applyLine(quiet); return; }
           const kind = $('mp-practice').value || 'cubeta';
           const measured = this.grid ? this.grid.points.filter(p => p.value !== null).length : 0;
           if (measured > 0 && !window.confirm('Se van a borrar los ' + measured + ' puntos medidos para armar la grilla nueva. ¿Continuar?')) return;
+          this._line = null;
           const presetOf = { cubeta: 'voltage', magnetic: 'magnetic', light: 'light', temperature: 'temperature', sound: 'sound', custom: 'custom' };
           const sensorOf = { cubeta: 'voltage', magnetic: 'magnet', light: 'light', temperature: 'temp', sound: 'sound' };
           if (kind === 'cubeta') {
@@ -27929,7 +28074,7 @@ bluetooth.startIOPinService()</pre>
           this._loadMagnitudePreset(presetOf[kind] || 'custom');
           if (sensorOf[kind]) this._mcSelected = sensorOf[kind];
           Object.assign(this._guide, {
-            practice: kind, prepared: true,
+            practice: kind, prepared: true, dim: '2d', line: null,
             step: parseFloat($('mp-cubeta-step').value) || 2,
             trayW: parseFloat($('mp-tray-w').value) || 14,
             trayH: parseFloat($('mp-tray-h').value) || 10,
@@ -27938,6 +28083,8 @@ bluetooth.startIOPinService()</pre>
           delete this._guide.electrodes;
           this._saveGuide();
           this._regenerateGrid();
+          this._syncMagnitude();
+          this._syncModeUI();
           this.activePoint = this._nextEmpty(null);
           this._draw();
           this._refreshActivePanel();
@@ -28049,6 +28196,12 @@ bluetooth.startIOPinService()</pre>
         //    en vivo y se guarda al tocar REGISTRAR o la barra espaciadora.
         _onReading(v) {
           if (!Number.isFinite(v)) return;
+          // Calibración a lux abierta: la lectura va a la ventana, no a la grilla
+          if (this._luxCalHook) {
+            const m = document.getElementById('mapeo-info-modal');
+            if (m && m.classList.contains('open') && document.getElementById('mp-luxc-l')) { this._lastValue = v; this._luxCalHook(v); return; }
+            this._luxCalHook = null;
+          }
           const now = performance.now();
           const dt = now - (this._lastReadAt == null ? -1e9 : this._lastReadAt);
           this._lastReadAt = now;
@@ -28101,8 +28254,15 @@ bluetooth.startIOPinService()</pre>
           const p = this.activePoint;
           if (!p) return;
           if (this._skip(p)) { this._toast('Ese punto está sobre un electrodo: no se mide'); return; }
-          this._undoStack.push({ p, prev: p.value, at: performance.now(), auto: !!auto });
+          // La lectura puede necesitar conversión (resistencia por divisor de
+          // tensión, nivel de luz a lux). Se guarda también la lectura original
+          // (raw) para poder rehacer la cuenta si cambia la calibración.
+          const conv = this._convert(v);
+          if (conv.error) { this._toast(conv.error); this._beep('undo'); return; }
+          this._undoStack.push({ p, prev: p.value, prevRaw: (p.raw === undefined ? null : p.raw), at: performance.now(), auto: !!auto });
           if (this._undoStack.length > 300) this._undoStack.shift();
+          p.raw = (conv.kind !== 'none') ? v : null;
+          v = conv.value;
           p.value = v;
           let finished = false;
           const autoNext = this.sidebar.querySelector('#mp-auto');
@@ -28111,7 +28271,9 @@ bluetooth.startIOPinService()</pre>
             if (n) this.activePoint = n;
             else finished = true;
           } else if (!this._nextEmpty(null)) finished = true;
-          this._toast(this._fmtVal(v) + this._unit() + ' guardado en (' + p.x.toFixed(1) + ', ' + p.y.toFixed(1) + ') cm');
+          this._toast(this._line
+            ? this._fmtVal(v) + this._unit() + ' guardado en x = ' + p.x.toFixed(1) + ' cm'
+            : this._fmtVal(v) + this._unit() + ' guardado en (' + p.x.toFixed(1) + ', ' + p.y.toFixed(1) + ') cm');
           this._updateInfo();
           if (finished) this._onComplete();
           else this._beep('ok');
@@ -28122,7 +28284,7 @@ bluetooth.startIOPinService()</pre>
         _onComplete() {
           this._beep('done');
           this.activePoint = null;
-          this._toast('¡Mapa completo! Mirá el resultado en el paso 5');
+          this._toast(this._line ? '¡Línea completa! Mirá la gráfica y el ajuste en el paso 5' : '¡Mapa completo! Mirá el resultado en el paso 5');
           this._showResult(true);
         }
 
@@ -28145,9 +28307,12 @@ bluetooth.startIOPinService()</pre>
           while (u && this.grid && this.grid.points.indexOf(u.p) < 0) u = this._undoStack.pop();
           if (!u) { if (!silent) this._toast('No hay medidas para deshacer'); return; }
           u.p.value = u.prev;
+          u.p.raw = (u.prevRaw === undefined) ? null : u.prevRaw;
           this.activePoint = u.p;
           if (!silent) {
-            this._toast('Medida deshecha: volvé a (' + u.p.x.toFixed(1) + ', ' + u.p.y.toFixed(1) + ') cm');
+            this._toast(this._line
+              ? 'Medida deshecha: volvé a x = ' + u.p.x.toFixed(1) + ' cm'
+              : 'Medida deshecha: volvé a (' + u.p.x.toFixed(1) + ', ' + u.p.y.toFixed(1) + ') cm');
             this._beep('undo');
           }
           this._updateInfo();
@@ -28214,8 +28379,7 @@ bluetooth.startIOPinService()</pre>
           const ni = $('mp-next-info');
           if (ni) {
             const ap = this.activePoint;
-            const txt = 'Medidos ' + done + ' de ' + total +
-              (ap ? ' · punto activo: x = ' + (+ap.x.toFixed(2)) + ' cm, y = ' + (+ap.y.toFixed(2)) + ' cm' : '');
+            const txt = 'Medidos ' + done + ' de ' + total + (ap ? ' · punto activo: ' + this._whereText(ap) : '');
             if (ni.textContent !== txt) ni.textContent = txt;
           }
           this._syncCalInputs();
@@ -28233,7 +28397,8 @@ bluetooth.startIOPinService()</pre>
           // ---- Cartel ----
           const banner = document.getElementById('mapeo-guide');
           if (!banner) return;
-          const probe = (this._setup && this._setup.kind === 'cubeta') ? 'la punta' : 'el sensor';
+          const probe = this._probeWord();
+          const oneD = !!this._line;
           let msg = '', live = '', acts = [];
           if (this._edit && this._edit.on) {
             cur = 1;
@@ -28241,7 +28406,7 @@ bluetooth.startIOPinService()</pre>
                                      : 'Arrastrá los electrodos para ubicarlos en la cubeta';
             acts = [['eldone', 'Listo']];
           } else if (cur === 1) {
-            msg = 'Elegí la práctica y tocá «Preparar la grilla»';
+            msg = (this._dimUI() === '1d') ? 'Elegí la práctica y tocá «Preparar la línea»' : 'Elegí la práctica y tocá «Preparar la grilla»';
             acts = [['step1', 'Elegir práctica']];
           } else if (cur === 2) {
             msg = 'Cargá el programa de MAPEO en la micro:bit';
@@ -28260,13 +28425,13 @@ bluetooth.startIOPinService()</pre>
               if (this._stream) { live = (this._lastValue != null) ? this._fmtVal(this._lastValue) + this._unit() : ''; acts = [['record', 'Registrar']]; }
               acts.push(['calskip', 'Saltar', 1]);
             } else if (!ap) {
-              msg = 'Tocá un punto de la grilla para empezar';
+              msg = oneD ? 'Tocá un punto de la línea para empezar' : 'Tocá un punto de la grilla para empezar';
             } else {
-              const where = 'x = ' + (+ap.x.toFixed(2)) + ' cm, y = ' + (+ap.y.toFixed(2)) + ' cm';
+              const where = this._whereText(ap);
               const n = Math.min(total, done + (ap.value === null ? 1 : 0));
               if (this._stream) {
                 msg = 'Punto ' + n + ' de ' + total + ' · Llevá ' + probe + ' a ' + where + ' y tocá REGISTRAR';
-                live = (this._lastValue != null) ? this._fmtVal(this._lastValue) + this._unit() : '';
+                live = this._liveText();
                 acts = [['record', 'Registrar']];
               } else {
                 msg = 'Punto ' + n + ' de ' + total + ' · Llevá ' + probe + ' a ' + where + ' y presioná A';
@@ -28274,6 +28439,10 @@ bluetooth.startIOPinService()</pre>
               acts.push(['prev', '←', 1], ['next', '→', 1]);
               if (this._undoStack.length) acts.push(['undo', 'Deshacer', 1]);
             }
+          } else if (oneD) {
+            msg = '¡Línea completa! Mirá la gráfica y el ajuste';
+            acts.push(['pro', 'Análisis 1D']);
+            acts.push(['reset', 'Empezar de nuevo', 1]);
           } else {
             msg = '¡Mapa completo! Mirá las isolíneas y el campo';
             const sel = $('mp-viz-mode');
@@ -28318,9 +28487,9 @@ bluetooth.startIOPinService()</pre>
         _howtoHTML() {
           const T = {
             es: {
-              intro: 'MAPEO sirve para medir una magnitud <strong>punto por punto</strong> sobre una grilla y ver el mapa: isolíneas, gradiente y mapa de calor. El panel de la izquierda te lleva en cinco pasos.',
+              intro: 'MAPEO sirve para medir una magnitud <strong>punto por punto</strong>. Se puede mapear <strong>un plano</strong> (una grilla: se obtiene un mapa con isolíneas, gradiente y mapa de calor) o <strong>una línea</strong> (una fila de puntos: se obtiene una gráfica en función de la posición, con su ajuste). El panel de la izquierda te lleva en cinco pasos.',
               steps: [
-                '<strong>Práctica.</strong> Elegí qué vas a mapear y tocá «Preparar la grilla». Para el campo eléctrico en la cubeta con agua ya vienen las medidas de la cubeta 3D del sitio; podés cambiar el largo, el ancho y el paso, y con «Mover y dibujar electrodos» ubicar, agregar o dibujar los electrodos. Los puntos que quedan bajo un electrodo no se miden.',
+                '<strong>Práctica.</strong> Elegí el tipo de mapeo: «En un plano (2D)» o «En una línea (1D)». En línea están la resistencia de un trazo de grafito, la iluminación al alejarse de una lámpara y el campo de un imán: se indica el largo y cada cuántos centímetros se mide, y se toca «Preparar la línea». En un plano, elegí qué vas a mapear y tocá «Preparar la grilla». Para el campo eléctrico en la cubeta con agua ya vienen las medidas de la cubeta 3D del sitio; podés cambiar el largo, el ancho y el paso, y con «Mover y dibujar electrodos» ubicar, agregar o dibujar los electrodos. Los puntos que quedan bajo un electrodo no se miden.',
                 '<strong>Programa.</strong> Abrí el código en el editor del sitio (pestaña aparte) y descargalo a la micro:bit.',
                 '<strong>Conexión.</strong> Conectá la placa por USB o por Bluetooth. Al conectar, la captura arranca sola.',
                 '<strong>Medición.</strong> Llevá el sensor al punto marcado con el anillo blanco y presioná <strong>A</strong> en la micro:bit: el valor se guarda, suena un bip y el anillo pasa al punto siguiente. El botón <strong>B</strong> deshace la última medida.',
@@ -28331,9 +28500,9 @@ bluetooth.startIOPinService()</pre>
               save: 'El trabajo se guarda solo en este navegador: si cerrás la página, al volver a abrir MAPEO te ofrece restaurarlo.'
             },
             en: {
-              intro: 'MAPPING lets you measure a quantity <strong>point by point</strong> on a grid and see the map: isolines, gradient and heat map. The panel on the left takes you through five steps.',
+              intro: 'MAPPING lets you measure a quantity <strong>point by point</strong>. You can map <strong>a plane</strong> (a grid: you get a map with isolines, gradient and heat map) or <strong>a line</strong> (a row of points: you get a graph against position, with its fit). The panel on the left takes you through five steps.',
               steps: [
-                '<strong>Activity.</strong> Choose what you will map and press “Set up the grid”. For the electric field in the water tray, the dimensions of the site\'s 3D tray are already loaded.',
+                '<strong>Activity.</strong> Choose the type of mapping: “On a plane (2D)” or “Along a line (1D)”. Along a line you have the resistance of a graphite trace, the illuminance moving away from a lamp and the field of a magnet: set the length and the spacing and press “Set up the line”. On a plane, choose what you will map and press “Set up the grid”. For the electric field in the water tray, the dimensions of the site\'s 3D tray are already loaded.',
                 '<strong>Program.</strong> Open the code in the site\'s editor (separate tab) and download it to the micro:bit.',
                 '<strong>Connection.</strong> Connect the board over USB or Bluetooth. Capture starts by itself once connected.',
                 '<strong>Measurement.</strong> Take the sensor to the point marked with the white ring and press <strong>A</strong> on the micro:bit: the value is saved, a beep sounds and the ring moves to the next point. Button <strong>B</strong> undoes the last measurement.',
@@ -28344,9 +28513,9 @@ bluetooth.startIOPinService()</pre>
               save: 'Your work is saved automatically in this browser: if you close the page, MAPPING offers to restore it next time.'
             },
             pt: {
-              intro: 'O MAPEAMENTO serve para medir uma grandeza <strong>ponto a ponto</strong> sobre uma grade e ver o mapa: isolinhas, gradiente e mapa de calor. O painel da esquerda guia você em cinco passos.',
+              intro: 'O MAPEAMENTO serve para medir uma grandeza <strong>ponto a ponto</strong>. Pode-se mapear <strong>um plano</strong> (uma grade: obtém-se um mapa com isolinhas, gradiente e mapa de calor) ou <strong>uma linha</strong> (uma fila de pontos: obtém-se um gráfico em função da posição, com o seu ajuste). O painel da esquerda guia você em cinco passos.',
               steps: [
-                '<strong>Prática.</strong> Escolha o que vai mapear e toque em «Preparar a grade». Para o campo elétrico na cuba com água já vêm as medidas da cuba 3D do site.',
+                '<strong>Prática.</strong> Escolha o tipo de mapeamento: «Num plano (2D)» ou «Numa linha (1D)». Em linha há a resistência de um traço de grafite, a iluminação ao afastar-se de uma lâmpada e o campo de um ímã: indique o comprimento e o espaçamento e toque em «Preparar a linha». Num plano, escolha o que vai mapear e toque em «Preparar a grade». Para o campo elétrico na cuba com água já vêm as medidas da cuba 3D do site.',
                 '<strong>Programa.</strong> Abra o código no editor do site (aba separada) e baixe-o para o micro:bit.',
                 '<strong>Conexão.</strong> Conecte a placa por USB ou por Bluetooth. Ao conectar, a captura começa sozinha.',
                 '<strong>Medição.</strong> Leve o sensor ao ponto marcado com o anel branco e pressione <strong>A</strong> no micro:bit: o valor é salvo, toca um bipe e o anel passa ao ponto seguinte. O botão <strong>B</strong> desfaz a última medida.',
@@ -29279,20 +29448,975 @@ bluetooth.startIOPinService()</pre>
         }
 
 
+        // ===================================================================
+        // MAPEO EN UNA LÍNEA (1D)
+        // El paso 1 deja elegir entre mapear un plano (grilla 2D: se obtiene un
+        // mapa) o una línea (una sola fila de puntos: se obtiene una gráfica en
+        // función de la posición). En línea, this._line guarda la práctica:
+        //   { practice, length, step, d0, rref, model }
+        // y el lienzo dibuja el montaje con su regla y, debajo, la gráfica que
+        // se va armando al medir, con el ajuste del modelo elegido.
+        //
+        // Algunas prácticas convierten la lectura de la micro:bit antes de
+        // guardarla (ver _convert): la del grafito pasa la tensión de un divisor
+        // a resistencia; las de luz pasan el nivel 0–255 a lux con una ecuación
+        // que se calibra contra un luxómetro (la micro:bit no trae conversión).
+        // ===================================================================
+        static LINE_PRACTICES = {
+          grafito: { mag: ['Resistencia', 'kΩ'],      sensor: 'resist', model: 'linear', probe: 'la punta' },
+          luz:     { mag: ['Nivel de luz', ''],       sensor: 'light',  model: 'inv2',   probe: 'la micro:bit', source: 'lamp' },
+          iman:    { mag: ['Campo magnético', 'µT'],  sensor: 'magnet', model: 'inv3',   probe: 'la micro:bit', source: 'magnet' },
+          custom:  { mag: null,                       sensor: null,     model: 'none',   probe: 'el sensor' }
+        };
+        // Volts con los que el programa de la micro:bit pasa la lectura del pin a tensión (3300 mV)
+        static DIVIDER_VS = 3.3;
+
+        _normalizeLine(raw) {
+          raw = raw || {};
+          const kind = MapeoController.LINE_PRACTICES[raw.practice] ? raw.practice : 'custom';
+          const num = (v, lo, hi, d) => { v = parseFloat(v); return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d; };
+          const models = ['linear', 'inv2', 'inv3', 'none'];
+          return {
+            practice: kind,
+            length: num(raw.length, 0.2, 200, 20),
+            step: num(raw.step, 0.05, 200, 1),
+            d0: num(raw.d0, 0, 500, 10),
+            rref: num(raw.rref, 1e-6, 1e9, 100),
+            model: models.indexOf(raw.model) >= 0 ? raw.model : MapeoController.LINE_PRACTICES[kind].model
+          };
+        }
+        _saveLine() {
+          this._guide.line = this._line ? JSON.parse(JSON.stringify(this._line)) : null;
+          this._saveGuide();
+          this._scheduleAutosave();
+        }
+
+        // Tipo de mapeo elegido en el panel ('2d' o '1d'). El que está en uso
+        // (ya preparado) se sabe por this._line.
+        _dimUI() {
+          const b = this.sidebar.querySelector('#mp-dim .mapeo-btn.active');
+          return (b && b.dataset.dim === '1d') ? '1d' : '2d';
+        }
+        _setDimUI(dim) {
+          this.sidebar.querySelectorAll('#mp-dim .mapeo-btn').forEach(b => b.classList.toggle('active', b.dataset.dim === dim));
+          this._syncModeUI();
+        }
+        // Muestra en el panel solo lo que corresponde al tipo de mapeo y a la práctica
+        _syncModeUI() {
+          const $ = (id) => this.sidebar.querySelector('#' + id);
+          const show = (id, on) => { const e = $(id); if (e) e.style.display = on ? '' : 'none'; };
+          const one = this._dimUI() === '1d';
+          const k = $('mp-practice-1d') ? $('mp-practice-1d').value : 'grafito';
+          const k2 = $('mp-practice') ? $('mp-practice').value : 'cubeta';
+          show('mp-plane-box', !one);
+          show('mp-line-box', one);
+          show('mp-cubeta-box', !one && k2 === 'cubeta');
+          show('mp-line-grafito', k === 'grafito');
+          show('mp-line-src', k === 'luz' || k === 'iman');
+          const d0l = $('mp-line-d0-label');
+          if (d0l) {
+            const txt = (k === 'iman') ? 'Distancia del imán al primer punto (cm)' : 'Distancia de la lámpara al primer punto (cm)';
+            if (d0l.textContent !== txt) d0l.textContent = txt;
+          }
+          show('mp-line-help', k !== 'custom');
+          show('mp-lux-box', one ? k === 'luz' : k2 === 'light');
+          show('mp-dims-box', !one);
+          const ap = $('mp-practice-apply');
+          if (ap) { const t = one ? 'Preparar la línea' : 'Preparar la grilla'; if (ap.textContent !== t) ap.textContent = t; }
+          // Paso 5: cada tipo de mapeo tiene sus resultados
+          const line = !!this._line;
+          show('mp-res-1d', line); show('mp-res-2d', !line);
+          ['mp-fill', 'mp-smooth-3', 'mp-smooth-5'].forEach(id => show(id, !line));
+          this._syncLuxInfo();
+          if (this._guideReady) { this._bannerKey = null; this._refreshGuide(); }
+        }
+
+        // Prepara la línea elegida en el paso 1: una sola fila de puntos
+        _applyLine(quiet) {
+          const $ = (id) => this.sidebar.querySelector('#' + id);
+          const kind = MapeoController.LINE_PRACTICES[$('mp-practice-1d').value] ? $('mp-practice-1d').value : 'grafito';
+          const measured = this.grid ? this.grid.points.filter(p => p.value !== null).length : 0;
+          if (measured > 0 && !window.confirm('Se van a borrar los ' + measured + ' puntos medidos para armar la línea nueva. ¿Continuar?')) return;
+          const num = (v, lo, hi, d) => { v = parseFloat(v); return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d; };
+          const L = num($('mp-line-len').value, 2, 200, 20);
+          let st = num($('mp-line-step').value, 0.1, 20, 1);
+          if (st > L) st = L;
+          if (L / st > 400) st = +(L / 400).toFixed(2);          // a lo sumo unos 400 puntos
+          $('mp-line-len').value = L; $('mp-line-step').value = st;
+          const keepModel = (this._line && this._line.practice === kind) ? this._line.model : null;
+          if (this._edit && this._edit.on) this._setEditMode(false);
+          this._setup = null;
+          this._line = this._normalizeLine({ practice: kind, length: L, step: st, d0: $('mp-line-d0').value, rref: $('mp-line-rref').value, model: keepModel });
+          $('mp-line-d0').value = this._line.d0; $('mp-line-rref').value = this._line.rref;
+          $('mp-line-model').value = this._line.model;
+          this._inputs.w.value = L; this._inputs.h.value = 1;
+          this._inputs.sx.value = st; this._inputs.sy.value = 2;   // alto 1 con paso 2: una sola fila
+          const def = MapeoController.LINE_PRACTICES[kind];
+          if (def.sensor) this._mcSelected = def.sensor;
+          Object.assign(this._guide, { dim: '1d', practice1d: kind, prepared: true, setup: null, line: JSON.parse(JSON.stringify(this._line)) });
+          this._saveGuide();
+          this._regenerateGrid();
+          if (kind === 'custom') { $('mp-mag-preset').value = 'custom'; this._loadMagnitudePreset('custom'); }
+          this._syncMagnitude();
+          this._syncModeUI();
+          this._lineTplStamp = null;
+          this.activePoint = this._nextEmpty(null);
+          this._bannerKey = null;
+          this._draw();
+          this._refreshActivePanel();
+          if (!quiet) this._openStep((typeof state !== 'undefined' && state.isConnected) ? 4 : 2);
+          this._refreshGuide();
+          this._toast('Línea lista: ' + this._counts().total + ' puntos para medir');
+        }
+
+        _probeWord() {
+          if (this._line) return (MapeoController.LINE_PRACTICES[this._line.practice] || {}).probe || 'el sensor';
+          return (this._setup && this._setup.kind === 'cubeta') ? 'la punta' : 'el sensor';
+        }
+        _whereText(p) {
+          const x = 'x = ' + (+p.x.toFixed(2)) + ' cm';
+          return this._line ? x : x + ', y = ' + (+p.y.toFixed(2)) + ' cm';
+        }
+        _liveText() {
+          if (this._lastValue == null) return '';
+          const c = this._convert(this._lastValue);
+          return c.error ? '—' : this._fmtVal(c.value) + this._unit();
+        }
+        // Número con pocas cifras significativas, sin ceros de relleno
+        _fmtSig(v, n) {
+          if (!Number.isFinite(v)) return '—';
+          if (v === 0) return '0';
+          const a = Math.abs(v);
+          if (a >= 1e7 || a < 1e-4) return v.toExponential(Math.max(0, (n || 4) - 1));
+          return String(+v.toPrecision(n || 4));
+        }
+
+        // ----- Conversión de la lectura -----
+        // 'divider': tensión de un divisor → resistencia (trazo de grafito)
+        // 'lux':     nivel de luz 0–255 → lux (si hay calibración)
+        _convKind() {
+          if (this._line) return this._line.practice === 'grafito' ? 'divider' : (this._line.practice === 'luz' ? 'lux' : 'none');
+          return (this._guide && this._guide.prepared && this._guide.practice === 'light') ? 'lux' : 'none';
+        }
+        _luxReady() {
+          return !!(this._lux && Number.isFinite(this._lux.a) && this._lux.a > 0 && Number.isFinite(this._lux.b));
+        }
+        // Devuelve { value, kind } o { error }. Con kind distinto de 'none' se
+        // guarda también la lectura original, para poder rehacer la cuenta.
+        _convert(raw) {
+          const kind = this._convKind();
+          if (kind === 'divider') {
+            // 3V — R_ref — P1/punta … trazo … GND:  V = 3,3·R/(R_ref + R)  →  R = R_ref·V/(3,3 − V)
+            const VS = MapeoController.DIVIDER_VS;
+            if (!(raw < VS * 0.995)) return { error: 'Lectura al máximo (3,3 V): la punta no está tocando el trazo' };
+            const v = Math.max(0, raw);
+            return { value: this._line.rref * v / (VS - v), kind };
+          }
+          if (kind === 'lux') {
+            if (!this._luxReady()) return { value: raw, kind };
+            return { value: raw <= 0 ? 0 : this._lux.a * Math.pow(raw, this._lux.b), kind };
+          }
+          return { value: raw, kind: 'none' };
+        }
+        // Cambió la calibración o la resistencia de referencia: se rehace la cuenta
+        _reconvertAll() {
+          if (this.grid) {
+            for (const p of this.grid.points) {
+              if (p.raw == null || p.value === null) continue;
+              const c = this._convert(p.raw);
+              if (!c.error) p.value = c.value;
+            }
+          }
+          this._updateInfo();
+          this._draw();
+          this._scheduleAutosave();
+        }
+        // Los valores se cambiaron a mano (suavizar, restar, sumar): las lecturas originales ya no les corresponden
+        _dropRaws() {
+          if (this.grid) for (const p of this.grid.points) p.raw = null;
+        }
+        // Nombre y unidad de la magnitud según la práctica (y la calibración a lux)
+        _syncMagnitude() {
+          let mag = null;
+          if (this._line) {
+            const def = MapeoController.LINE_PRACTICES[this._line.practice] || {};
+            mag = def.mag ? def.mag.slice() : null;
+            if (this._line.practice === 'luz' && this._luxReady()) mag = ['Iluminación', 'lux'];
+          } else if (this._convKind() === 'lux') {
+            mag = ['Iluminación', this._luxReady() ? 'lux' : ''];
+          }
+          if (!mag) return;
+          const q = (id) => this.sidebar.querySelector('#' + id);
+          if (q('mp-mag-name')) q('mp-mag-name').value = mag[0];
+          if (q('mp-mag-unit')) q('mp-mag-unit').value = mag[1];
+          if (q('mp-mag-preset')) q('mp-mag-preset').value = 'custom';
+          this._magnitude = { name: mag[0], unit: mag[1] };
+        }
+
+        // ----- Nivel de luz → lux:  lux = a · L^b -----
+        _setLux(a, b, cal) {
+          this._lux = { a: (Number.isFinite(a) && a > 0) ? a : null, b: Number.isFinite(b) ? b : 1, cal: Array.isArray(cal) ? cal : [] };
+          this._guide.lux = JSON.parse(JSON.stringify(this._lux));
+          this._saveGuide();
+          this._syncLuxInputs();
+          this._syncMagnitude();
+          this._reconvertAll();
+        }
+        _syncLuxInputs() {
+          const a = this.sidebar.querySelector('#mp-lux-a'), b = this.sidebar.querySelector('#mp-lux-b');
+          if (a) a.value = this._luxReady() ? +this._lux.a.toPrecision(5) : '';
+          if (b) b.value = +(+this._lux.b).toPrecision(5);
+          this._syncLuxInfo();
+        }
+        _syncLuxInfo() {
+          const el = this.sidebar.querySelector('#mp-lux-info');
+          if (!el) return;
+          const txt = this._luxReady()
+            ? 'lux = ' + this._fmtSig(this._lux.a) + ' · L^' + this._fmtSig(this._lux.b) + ', con L la lectura de la micro:bit (0 a 255).'
+            : 'Sin calibrar: se guarda la lectura de la micro:bit (0 a 255), que no tiene unidad.';
+          if (el.textContent !== txt) el.textContent = txt;
+        }
+        // Ajusta a y b con los puntos de calibración (lectura, lux). Con uno:
+        // lux = a·L. Con dos o más: recta en escala log-log (lux = a·L^b).
+        _fitLuxCal(pts) {
+          const ok = (pts || []).filter(p => p && p.L > 0 && p.lux > 0);
+          if (!ok.length) return null;
+          const n = ok.length;
+          const ratio = ok.reduce((s, p) => s + p.lux / p.L, 0) / n;
+          const lnL = ok.map(p => Math.log(p.L)), lnX = ok.map(p => Math.log(p.lux));
+          const mL = lnL.reduce((s, v) => s + v, 0) / n, mX = lnX.reduce((s, v) => s + v, 0) / n;
+          let sxx = 0, sxy = 0;
+          for (let i = 0; i < n; i++) { sxx += (lnL[i] - mL) * (lnL[i] - mL); sxy += (lnL[i] - mL) * (lnX[i] - mX); }
+          if (n < 2 || sxx < 1e-4) return { a: ratio, b: 1, n, linear: true };
+          const b = sxy / sxx;
+          // Puntos muy juntos dan exponentes disparatados: se vuelve a la proporción simple
+          if (!(b > 0.2 && b < 5)) return { a: ratio, b: 1, n, linear: true, odd: true };
+          return { a: Math.exp(mX - b * mL), b, n };
+        }
+        _openLuxCal() {
+          const T = {
+            es: {
+              title: 'Calibrar: nivel de luz → lux',
+              intro: 'La micro:bit mide la luz con los LED de su pantalla y entrega un <strong>nivel de 0 a 255 sin unidad</strong>. No trae una conversión a lux: hay que obtenerla comparando con un luxómetro (o una app de luxómetro en el celular) puesto en el mismo lugar.',
+              steps: [
+                'Poné la micro:bit y el luxómetro juntos, mirando hacia la luz.',
+                'Con la captura iniciada, presioná <strong>A</strong>: la lectura aparece sola. Si no, escribila.',
+                'Escribí los lux que marca el luxómetro y tocá «Agregar».',
+                'Repetí con otra iluminación (más cerca y más lejos de la lámpara). Con un punto se usa lux = a·L; con dos o más se ajusta lux = a·L<sup>b</sup>.'
+              ],
+              l: 'Lectura de la micro:bit (0 a 255)', x: 'Lux del luxómetro', add: 'Agregar', del: 'Quitar',
+              none: 'Todavía no hay puntos de calibración.', eq: 'Resultado', one: 'un solo punto: proporción directa',
+              odd: 'Los puntos están muy juntos para estimar el exponente: se usa la proporción directa. Agregá uno con una iluminación bien distinta.',
+              apply: 'Usar esta calibración', clear: 'Borrar la calibración',
+              warn: 'Es una estimación: el sensor no está pensado para medir y cambia de una placa a otra. Sirve para comparar y para ver cómo cambia la iluminación con la distancia.',
+              bad: 'Escribí una lectura y un valor en lux, los dos mayores que cero', done: 'Calibración aplicada', cleared: 'Calibración borrada: se guarda la lectura sin convertir'
+            },
+            en: {
+              title: 'Calibrate: light level → lux',
+              intro: 'The micro:bit senses light with the LEDs of its display and returns a <strong>unitless level from 0 to 255</strong>. It has no built-in conversion to lux: you get one by comparing it with a lux meter (or a lux meter app on a phone) placed in the same spot.',
+              steps: [
+                'Put the micro:bit and the lux meter side by side, facing the light.',
+                'With capture started, press <strong>A</strong>: the reading appears by itself. Otherwise type it.',
+                'Type the lux shown by the lux meter and press “Add”.',
+                'Repeat with a different illuminance (closer to and farther from the lamp). One point gives lux = a·L; two or more fit lux = a·L<sup>b</sup>.'
+              ],
+              l: 'micro:bit reading (0 to 255)', x: 'Lux from the lux meter', add: 'Add', del: 'Remove',
+              none: 'No calibration points yet.', eq: 'Result', one: 'a single point: direct proportion',
+              odd: 'The points are too close together to estimate the exponent: direct proportion is used. Add one with a clearly different illuminance.',
+              apply: 'Use this calibration', clear: 'Clear the calibration',
+              warn: 'This is an estimate: the sensor is not meant for measuring and differs from board to board. It is good for comparing and for seeing how illuminance changes with distance.',
+              bad: 'Type a reading and a lux value, both greater than zero', done: 'Calibration applied', cleared: 'Calibration cleared: readings are stored unconverted'
+            },
+            pt: {
+              title: 'Calibrar: nível de luz → lux',
+              intro: 'O micro:bit mede a luz com os LEDs da sua tela e entrega um <strong>nível de 0 a 255 sem unidade</strong>. Não traz uma conversão para lux: é preciso obtê-la comparando com um luxímetro (ou um app de luxímetro no celular) no mesmo lugar.',
+              steps: [
+                'Coloque o micro:bit e o luxímetro juntos, voltados para a luz.',
+                'Com a captura iniciada, pressione <strong>A</strong>: a leitura aparece sozinha. Senão, escreva-a.',
+                'Escreva os lux que o luxímetro marca e toque em «Adicionar».',
+                'Repita com outra iluminação (mais perto e mais longe da lâmpada). Com um ponto usa-se lux = a·L; com dois ou mais ajusta-se lux = a·L<sup>b</sup>.'
+              ],
+              l: 'Leitura do micro:bit (0 a 255)', x: 'Lux do luxímetro', add: 'Adicionar', del: 'Remover',
+              none: 'Ainda não há pontos de calibração.', eq: 'Resultado', one: 'um só ponto: proporção direta',
+              odd: 'Os pontos estão muito próximos para estimar o expoente: usa-se a proporção direta. Adicione um com uma iluminação bem diferente.',
+              apply: 'Usar esta calibração', clear: 'Apagar a calibração',
+              warn: 'É uma estimativa: o sensor não foi feito para medir e muda de uma placa para outra. Serve para comparar e para ver como a iluminação muda com a distância.',
+              bad: 'Escreva uma leitura e um valor em lux, ambos maiores que zero', done: 'Calibração aplicada', cleared: 'Calibração apagada: guarda-se a leitura sem converter'
+            }
+          }[this._lang()];
+          const html =
+            '<p>' + T.intro + '</p><ol>' + T.steps.map(x => '<li>' + x + '</li>').join('') + '</ol>' +
+            '<div class="mp-luxc-row">' +
+              '<label>' + T.l + '<input type="number" id="mp-luxc-l" step="any" min="0"></label>' +
+              '<label>' + T.x + '<input type="number" id="mp-luxc-x" step="any" min="0"></label>' +
+              '<button type="button" class="mapeo-btn" id="mp-luxc-add" style="width:auto;margin:0;">' + T.add + '</button>' +
+            '</div>' +
+            '<div id="mp-luxc-list"></div>' +
+            '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+              '<button type="button" class="mapeo-btn primary" id="mp-luxc-apply" style="width:auto;">' + T.apply + '</button>' +
+              '<button type="button" class="mapeo-btn danger" id="mp-luxc-clear" style="width:auto;">' + T.clear + '</button>' +
+            '</div>' +
+            '<p style="color:#9e9e9e;font-size:12px;">' + T.warn + '</p>';
+          this._showInfo(T.title, html);
+          const body = document.getElementById('mapeo-info-body');
+          const q = (id) => body.querySelector('#' + id);
+          const pts = (this._lux.cal || []).filter(p => p && p.L > 0 && p.lux > 0).map(p => ({ L: +p.L, lux: +p.lux }));
+          const render = () => {
+            const box = q('mp-luxc-list');
+            if (!pts.length) { box.innerHTML = '<p style="color:#9e9e9e;">' + T.none + '</p>'; return; }
+            const f = this._fitLuxCal(pts);
+            let h = '<table class="mp-luxc-table"><tr><th>#</th><th>L</th><th>lux</th><th></th></tr>';
+            pts.forEach((p, i) => {
+              h += '<tr><td>' + (i + 1) + '</td><td>' + this._fmtSig(p.L) + '</td><td>' + this._fmtSig(p.lux) + '</td>' +
+                   '<td><button type="button" class="mapeo-btn" data-del="' + i + '" style="width:auto;margin:0;padding:2px 8px;">' + T.del + '</button></td></tr>';
+            });
+            h += '</table>';
+            if (f) {
+              h += '<p><strong>' + T.eq + ':</strong> lux = ' + this._fmtSig(f.a) + ' · L<sup>' + this._fmtSig(f.b) + '</sup>' +
+                   (f.odd ? '<br><span style="color:#ffb74d;">' + T.odd + '</span>' : (f.linear ? ' &nbsp;(' + T.one + ')' : '')) + '</p>';
+            }
+            box.innerHTML = h;
+            box.querySelectorAll('button[data-del]').forEach(b => b.addEventListener('click', () => { pts.splice(parseInt(b.dataset.del, 10), 1); render(); }));
+          };
+          render();
+          q('mp-luxc-add').addEventListener('click', () => {
+            const L = parseFloat(q('mp-luxc-l').value), x = parseFloat(q('mp-luxc-x').value);
+            if (!(L > 0) || !(x > 0)) { this._toast(T.bad); return; }
+            pts.push({ L, lux: x });
+            q('mp-luxc-l').value = ''; q('mp-luxc-x').value = '';
+            render();
+          });
+          q('mp-luxc-apply').addEventListener('click', () => {
+            const f = this._fitLuxCal(pts);
+            if (!f) { this._toast(T.bad); return; }
+            this._luxCalHook = null;
+            this._setLux(f.a, f.b, pts.slice());
+            document.getElementById('mapeo-info-modal').classList.remove('open');
+            this._toast(T.done);
+          });
+          q('mp-luxc-clear').addEventListener('click', () => {
+            this._luxCalHook = null;
+            this._setLux(null, 1, []);
+            document.getElementById('mapeo-info-modal').classList.remove('open');
+            this._toast(T.cleared);
+          });
+          // Mientras la ventana está abierta, una lectura de la placa va a su casillero
+          this._luxCalHook = (v) => {
+            const el = q('mp-luxc-l');
+            if (!el) return;
+            el.value = +v.toFixed(1);
+            el.style.outline = '2px solid #fdd835';
+            setTimeout(() => { el.style.outline = ''; }, 600);
+            this._beep('ok');
+          };
+        }
+
+        // ----- Ajuste rápido de la línea -----
+        // 'linear':  y = a·x + b
+        // 'inv2'/'inv3':  y = k/d^n + c  con d = x + d0 (distancia a la fuente);
+        //            es una recta en u = 1/d^n, así que también sale por mínimos cuadrados.
+        _lineFit() {
+          if (!this._line || !this.grid) return null;
+          const model = this._line.model || 'none';
+          if (model === 'none') return null;
+          const n = (model === 'inv2') ? 2 : (model === 'inv3') ? 3 : 0;
+          const d0 = +this._line.d0 || 0;
+          const U = (x) => n ? Math.pow(x + d0, -n) : x;
+          const data = [];
+          for (const p of this.grid.points) {
+            if (p.value === null || !Number.isFinite(p.value)) continue;
+            if (n && !(p.x + d0 > 1e-9)) continue;       // justo sobre la fuente: 1/0
+            data.push([U(p.x), p.value]);
+          }
+          const N = data.length;
+          if (N < 2) return null;
+          let su = 0, sy = 0, suu = 0, suy = 0;
+          for (const [u, y] of data) { su += u; sy += y; suu += u * u; suy += u * y; }
+          const den = N * suu - su * su;
+          if (!(Math.abs(den) > 1e-300)) return null;
+          const a = (N * suy - su * sy) / den, b = (sy - a * su) / N;
+          const ym = sy / N;
+          let ssRes = 0, ssTot = 0;
+          for (const [u, y] of data) { const e = y - (a * u + b); ssRes += e * e; ssTot += (y - ym) * (y - ym); }
+          let sa = NaN, sb = NaN;
+          if (N > 2) { const s2 = ssRes / (N - 2); sa = Math.sqrt(s2 * N / den); sb = Math.sqrt(s2 * suu / den); }
+          return { model, n, d0, a, b, sa, sb, r2: ssTot > 0 ? 1 - ssRes / ssTot : NaN, N, f: (x) => a * U(x) + b };
+        }
+        // Renglones del resultado: [{ t: texto, note: aclaración, b: destacado }]
+        _lineResultLines(fit) {
+          const u = (this._magnitude && this._magnitude.unit || '').trim();
+          const un = u ? ' ' + u : '';
+          const S = (v) => this._fmtSig(v);
+          const pm = (e) => Number.isFinite(e) ? ' ± ' + this._fmtSig(e, 2) : '';
+          const pr = this._line.practice;
+          const sym = pr === 'grafito' ? 'R' : pr === 'luz' ? 'E' : pr === 'iman' ? 'B' : 'y';
+          const out = [];
+          if (fit.n) {
+            const e = fit.n === 2 ? '²' : '³';
+            out.push({ t: sym + ' = k/d' + e + ' + c   (d = x + ' + S(fit.d0) + ' cm)', b: true });
+            out.push({ t: 'k = ' + S(fit.a) + pm(fit.sa) + (u ? ' ' + u + '·cm' + e : '') });
+            out.push({ t: 'c = ' + S(fit.b) + pm(fit.sb) + un, note: pr === 'luz' ? 'luz de fondo' : pr === 'iman' ? 'campo de fondo' : '' });
+          } else {
+            out.push({ t: sym + ' = a·x + b', b: true });
+            out.push({ t: 'a = ' + S(fit.a) + pm(fit.sa) + un + '/cm', note: pr === 'grafito' ? 'resistencia por centímetro' : '' });
+            out.push({ t: 'b = ' + S(fit.b) + pm(fit.sb) + un, note: pr === 'grafito' ? 'contacto, en x = 0' : '' });
+          }
+          out.push({ t: 'R² = ' + (Number.isFinite(fit.r2) ? fit.r2.toFixed(4) : '—'), note: fit.N + ' puntos' });
+          return out;
+        }
+        _updateLineResult() {
+          const el = this.sidebar.querySelector('#mp-line-result');
+          if (!el || !this._line) return;
+          const fit = this._lineFit();
+          let html;
+          if ((this._line.model || 'none') === 'none') html = 'Sin ajuste: elegí un modelo para comparar con los datos.';
+          else if (!fit) html = 'Medí al menos dos puntos para ver el ajuste.';
+          else html = this._lineResultLines(fit).map(l => (l.b ? '<b>' + l.t + '</b>' : l.t) +
+                 (l.note ? '<br><span style="color:#9e9e9e;">&nbsp;&nbsp;' + l.note + '</span>' : '')).join('<br>');
+          if (el.innerHTML !== html) el.innerHTML = html;
+        }
+        // El análisis profesional arranca con el modelo de la práctica y los valores del ajuste rápido
+        _lineProTemplate() {
+          if (!this._line) return;
+          const key = ({ linear: 'linear', inv2: 'invsq', inv3: 'invcube' })[this._line.model];
+          if (!key) return;
+          const stamp = this._line.practice + '|' + this._line.model;
+          if (this._lineTplStamp === stamp) return;        // no pisar lo que se haya cambiado después
+          this._lineTplStamp = stamp;
+          const sel = document.getElementById('mp-1d-template');
+          if (sel) sel.value = key;
+          this._loadModelTemplate(key);
+          const fit = this._lineFit();
+          const set = {};
+          if (key === 'linear') { if (fit) { set.a = fit.a; set.b = fit.b; } }
+          else { set.x0 = -(+this._line.d0 || 0); if (fit) { set.k = fit.a; if (key === 'invcube') set.C = fit.b; } }
+          (this._currentParams || []).forEach(p => { if (Number.isFinite(set[p.name])) p.value = +(+set[p.name]).toPrecision(6); });
+          this._renderParamsTable(this._currentParams || []);
+        }
+        _exportLinePNG() {
+          try {
+            const a = document.createElement('a');
+            a.href = this.canvas.toDataURL('image/png');
+            a.download = 'mapeo_linea_' + new Date().toISOString().slice(0, 10) + '.png';
+            document.body.appendChild(a); a.click(); a.remove();
+            this._toast('Gráfica guardada como PNG');
+          } catch (e) { this._toast('No se pudo guardar la imagen'); }
+        }
+
+        // ----- Dibujo: el montaje con su regla y la gráfica valor–posición -----
+        _lineTexts() {
+          return {
+            es: { probe: 'punta · P1', lamp: 'lámpara', magnet: 'imán', pos: 'posición x (cm)', empty: 'La gráfica se arma a medida que medís', noval: 'sin valor', trace: 'trazo de grafito', read: 'lectura' },
+            en: { probe: 'probe · P1', lamp: 'lamp', magnet: 'magnet', pos: 'position x (cm)', empty: 'The graph builds up as you measure', noval: 'no value', trace: 'graphite trace', read: 'reading' },
+            pt: { probe: 'ponta · P1', lamp: 'lâmpada', magnet: 'ímã', pos: 'posição x (cm)', empty: 'O gráfico se forma à medida que você mede', noval: 'sem valor', trace: 'traço de grafite', read: 'leitura' }
+          }[this._lang()];
+        }
+        _niceTicks(lo, hi, count) {
+          const span = hi - lo;
+          if (!(span > 0)) return [lo];
+          const raw = span / Math.max(1, count);
+          const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+          const nrm = raw / mag;
+          const step = (nrm < 1.5 ? 1 : nrm < 3 ? 2 : nrm < 7 ? 5 : 10) * mag;
+          const out = [];
+          for (let v = Math.ceil(lo / step - 1e-9) * step; v <= hi + step * 1e-6; v += step) out.push(Math.abs(v) < step * 1e-9 ? 0 : v);
+          return out;
+        }
+        _drawLine() {
+          const ctx = this.ctx, W = this.canvas.width, H = this.canvas.height;
+          const g = this.grid, L = g.widthCm, line = this._line;
+          const def = MapeoController.LINE_PRACTICES[line.practice] || MapeoController.LINE_PRACTICES.custom;
+          const T = this._lineTexts();
+          const FONT = '-apple-system,Segoe UI,sans-serif';
+          ctx.fillStyle = '#1a1d23';
+          ctx.fillRect(0, 0, W, H);
+
+          const small = W < 600;
+          const top = small ? 120 : 78;                           // lugar del cartel de la guía
+          const srcW = def.source ? (small ? 50 : 86) : 0;        // lugar para la lámpara o el imán
+          const left = (small ? 48 : 70) + srcW, right = small ? 30 : 36;
+          const s = Math.max(1, (W - left - right)) / L;          // píxeles por centímetro
+          const X = (x) => left + x * s;
+          const sysH = Math.max(96, Math.min(132, (H - top) * 0.25));
+          const yR = top + sysH - 34;                             // altura de la línea de medición
+          const plotTop = top + sysH + 12, plotBottom = H - 58;
+          const hasPlot = plotBottom - plotTop > 60;
+          this._lineGeom = { left, s, yR, top, plotBottom: hasPlot ? plotBottom : yR + 40 };
+
+          const pts = g.points;
+          const vals = pts.filter(p => p.value !== null && Number.isFinite(p.value)).map(p => p.value);
+          const vmin = vals.length ? _arrMin(vals) : 0, vmax = vals.length ? _arrMax(vals) : 1;
+          const ap = this.activePoint;
+          const stepPx = s * g.stepXCm;
+          const dotR = Math.max(2, Math.min(this._isTouch ? 10 : 7, stepPx * 0.4));
+
+          // --- marcas de la regla (comunes a la línea y a la gráfica) ---
+          let lab = 1;
+          for (const c of [1, 2, 5, 10, 20, 50, 100]) { lab = c; if (c * s >= 34) break; }
+          const minor = (s >= 5) ? 1 : (lab >= 10 ? lab / 2 : lab);
+
+          // --- el montaje ---
+          const xa = ap ? X(ap.x) : null;
+          if (line.practice === 'grafito') {
+            const pad = Math.min(16, Math.max(6, 0.6 * s));
+            ctx.fillStyle = '#ece7da';                                           // la hoja
+            ctx.fillRect(X(0) - pad, yR - 26, L * s + 2 * pad, 44);
+            ctx.fillStyle = '#4b4b4b';                                           // el trazo
+            ctx.fillRect(X(0), yR - 6, L * s, 12);
+            ctx.fillStyle = '#263238'; ctx.strokeStyle = '#90a4ae'; ctx.lineWidth = 1;   // cocodrilo de GND
+            ctx.fillRect(X(0) - pad - 8, yR - 10, pad + 10, 20); ctx.strokeRect(X(0) - pad - 8, yR - 10, pad + 10, 20);
+            ctx.fillStyle = '#42a5f5'; ctx.font = 'bold 11px ' + FONT; ctx.textAlign = 'right';
+            ctx.fillText('GND', X(0) - 6, yR + 32);                              // debajo del cocodrilo, a la izquierda del 0
+            ctx.fillStyle = '#9e9e9e'; ctx.font = '10px ' + FONT; ctx.textAlign = 'right';
+            ctx.fillText(T.trace, X(L) + pad, yR - 32);
+            ctx.textAlign = 'start';
+          } else if (def.source) {
+            const cx = left - srcW + (small ? 20 : 30), cy = yR - 4;
+            if (def.source === 'lamp') {
+              ctx.strokeStyle = '#fdd835'; ctx.lineWidth = 2;
+              for (let k = 0; k < 8; k++) {
+                const an = k * Math.PI / 4;
+                ctx.beginPath(); ctx.moveTo(cx + 13 * Math.cos(an), cy + 13 * Math.sin(an)); ctx.lineTo(cx + 19 * Math.cos(an), cy + 19 * Math.sin(an)); ctx.stroke();
+              }
+              ctx.fillStyle = '#fdd835'; ctx.beginPath(); ctx.arc(cx, cy, 9, 0, Math.PI * 2); ctx.fill();
+            } else {
+              ctx.fillStyle = '#ef5350'; ctx.fillRect(cx - 16, cy - 10, 16, 20);
+              ctx.fillStyle = '#42a5f5'; ctx.fillRect(cx, cy - 10, 16, 20);
+              ctx.fillStyle = '#fff'; ctx.font = 'bold 11px ' + FONT; ctx.textAlign = 'center';
+              ctx.fillText('N', cx - 8, cy + 4); ctx.fillText('S', cx + 8, cy + 4);
+            }
+            ctx.fillStyle = '#9e9e9e'; ctx.font = '10px ' + FONT; ctx.textAlign = 'center';
+            ctx.fillText(def.source === 'lamp' ? T.lamp : T.magnet, cx, cy + 34);
+            // cota de la distancia de la fuente al primer punto
+            const yc = yR - 40, x0 = cx + (def.source === 'lamp' ? 0 : 16), x1 = X(0);
+            if (x1 - x0 > 30) {
+              ctx.strokeStyle = '#777'; ctx.lineWidth = 1;
+              ctx.beginPath(); ctx.moveTo(x0, yc); ctx.lineTo(x1, yc); ctx.moveTo(x0, yc - 4); ctx.lineTo(x0, yc + 4); ctx.moveTo(x1, yc - 4); ctx.lineTo(x1, yc + 4); ctx.stroke();
+              ctx.fillStyle = '#bdbdbd'; ctx.font = '10px ' + FONT; ctx.textAlign = 'center';
+              ctx.fillText(this._fmtSig(line.d0) + ' cm', (x0 + x1) / 2, yc - 5);
+            }
+            ctx.textAlign = 'start';
+          }
+
+          // --- regla ---
+          ctx.strokeStyle = '#8a8f98'; ctx.lineWidth = 1;
+          if (line.practice !== 'grafito') { ctx.beginPath(); ctx.moveTo(X(0), yR); ctx.lineTo(X(L), yR); ctx.stroke(); }
+          const yT = yR + (line.practice === 'grafito' ? 20 : 9);
+          ctx.fillStyle = '#9e9e9e'; ctx.font = '10px ' + FONT; ctx.textAlign = 'center';
+          for (let x = 0; x <= L + 1e-9; x += minor) {
+            const major = Math.abs(x / lab - Math.round(x / lab)) < 1e-9;
+            ctx.beginPath(); ctx.moveTo(X(x), yT); ctx.lineTo(X(x), yT + (major ? 7 : 4)); ctx.stroke();
+            if (major) ctx.fillText(String(+x.toFixed(2)), X(x), yT + 19);
+          }
+          ctx.textAlign = 'start';
+          ctx.fillText('cm', X(L) + 8, yT + 19);
+
+          // --- puntos de medición sobre la línea ---
+          const ringR = dotR + Math.max(3, dotR * 0.5);
+          for (const p of pts) {
+            const px = X(p.x);
+            ctx.beginPath(); ctx.arc(px, yR, dotR, 0, Math.PI * 2);
+            if (p.value === null) { ctx.fillStyle = '#23272e'; ctx.strokeStyle = '#8a8f98'; }
+            else { ctx.fillStyle = this._valueToColor(p.value, vmin, vmax); ctx.strokeStyle = '#000'; }
+            ctx.lineWidth = 1; ctx.fill(); ctx.stroke();
+            if (p === ap) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(px, yR, ringR, 0, Math.PI * 2); ctx.stroke(); }
+          }
+
+          // --- lo que se lleva al punto activo: la punta o la micro:bit ---
+          if (ap) {
+            if (line.practice === 'grafito') {
+              ctx.fillStyle = '#fdd835'; ctx.strokeStyle = '#000'; ctx.lineWidth = 1;
+              ctx.beginPath(); ctx.moveTo(xa, yR - ringR - 1); ctx.lineTo(xa - 5, yR - ringR - 15); ctx.lineTo(xa + 5, yR - ringR - 15); ctx.closePath(); ctx.fill(); ctx.stroke();
+              ctx.strokeStyle = '#fdd835'; ctx.lineWidth = 2;
+              ctx.beginPath(); ctx.moveTo(xa, yR - ringR - 15); ctx.lineTo(xa, yR - ringR - 26); ctx.stroke();
+              ctx.fillStyle = '#fdd835'; ctx.font = 'bold 10px ' + FONT;
+              ctx.textAlign = (xa > W - 90) ? 'right' : 'left';
+              ctx.fillText(T.probe, xa + ((xa > W - 90) ? -8 : 8), yR - ringR - 20);
+              ctx.textAlign = 'start';
+            } else if (def.source) {
+              const bw = 26, bh = 22, bx = xa - bw / 2, by = yR - ringR - bh - 4;
+              ctx.fillStyle = '#101216'; ctx.strokeStyle = '#9aa3ad'; ctx.lineWidth = 1.5;
+              ctx.fillRect(bx, by, bw, bh); ctx.strokeRect(bx, by, bw, bh);
+              ctx.fillStyle = '#e53935';
+              for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) ctx.fillRect(bx + 6 + c * 6, by + 5 + r * 5, 2.5, 2.5);
+              ctx.fillStyle = '#bdbdbd'; ctx.font = '10px ' + FONT; ctx.textAlign = 'center';
+              ctx.fillText('micro:bit', Math.max(left + 24, Math.min(W - 30, xa)), by - 5);
+              ctx.textAlign = 'start';
+            }
+          }
+
+          // --- la gráfica ---
+          const fit = this._lineFit();
+          if (hasPlot) {
+            const pw = L * s, ph = plotBottom - plotTop;
+            let y0 = 0, y1 = 1;
+            if (vals.length) {
+              const padV = (vmax - vmin) * 0.1 || Math.abs(vmax) * 0.1 || 1;
+              y0 = vmin - padV; y1 = vmax + padV;
+              if (vmin >= 0 && (y0 < 0 || vmin < 0.4 * vmax)) y0 = 0;        // magnitudes positivas: el eje arranca en cero
+            }
+            const Y = (v) => plotBottom - (v - y0) / (y1 - y0) * ph;
+            // grilla y marco
+            ctx.strokeStyle = '#2b303b'; ctx.lineWidth = 1;
+            for (let x = 0; x <= L + 1e-9; x += lab) { ctx.beginPath(); ctx.moveTo(X(x), plotTop); ctx.lineTo(X(x), plotBottom); ctx.stroke(); }
+            const yt = this._niceTicks(y0, y1, Math.max(2, Math.min(6, Math.floor(ph / 44))));
+            ctx.fillStyle = '#9e9e9e'; ctx.font = '10px ' + FONT; ctx.textAlign = 'right';
+            for (const v of yt) {
+              ctx.beginPath(); ctx.moveTo(X(0), Y(v)); ctx.lineTo(X(L), Y(v)); ctx.stroke();
+              if (vals.length) ctx.fillText(this._fmtSig(v, 4), X(0) - 6, Y(v) + 3);
+            }
+            ctx.strokeStyle = '#555'; ctx.strokeRect(X(0), plotTop, pw, ph);
+            ctx.textAlign = 'center';
+            for (let x = 0; x <= L + 1e-9; x += lab) ctx.fillText(String(+x.toFixed(2)), X(x), plotBottom + 14);
+            ctx.fillStyle = '#bdbdbd'; ctx.font = '11px ' + FONT;
+            ctx.fillText(T.pos, X(L / 2), plotBottom + 30);
+            ctx.save();
+            ctx.translate(Math.max(12, X(0) - (small ? 38 : 52)), plotTop + ph / 2); ctx.rotate(-Math.PI / 2);
+            ctx.fillText(this._getMagLabel(), 0, 0);
+            ctx.restore();
+            ctx.textAlign = 'start';
+
+            if (!vals.length) {
+              ctx.fillStyle = '#777'; ctx.font = '12px ' + FONT; ctx.textAlign = 'center';
+              ctx.fillText(T.empty, X(L / 2), plotTop + ph / 2);
+              ctx.textAlign = 'start';
+            } else {
+              ctx.save();
+              ctx.beginPath(); ctx.rect(X(0) - 1, plotTop, pw + 2, ph); ctx.clip();
+              if (fit) {                                             // curva del modelo
+                ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.6; ctx.beginPath();
+                let pen = false;
+                for (let k = 0; k <= 240; k++) {
+                  const x = L * k / 240;
+                  if (fit.n && !(x + fit.d0 > 1e-6)) { pen = false; continue; }
+                  const yv = fit.f(x);
+                  if (!Number.isFinite(yv)) { pen = false; continue; }
+                  const py = Math.max(plotTop - 50, Math.min(plotBottom + 50, Y(yv)));
+                  if (pen) ctx.lineTo(X(x), py); else { ctx.moveTo(X(x), py); pen = true; }
+                }
+                ctx.stroke();
+              }
+              const r = Math.max(2.5, Math.min(5, stepPx * 0.4));
+              for (const p of pts) {                                 // puntos medidos
+                if (p.value === null || !Number.isFinite(p.value)) continue;
+                ctx.beginPath(); ctx.arc(X(p.x), Y(p.value), r, 0, Math.PI * 2);
+                ctx.fillStyle = this._valueToColor(p.value, vmin, vmax); ctx.strokeStyle = '#000'; ctx.lineWidth = 1;
+                ctx.fill(); ctx.stroke();
+                if (p === ap) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(X(p.x), Y(p.value), r + 3, 0, Math.PI * 2); ctx.stroke(); }
+              }
+              ctx.restore();
+              if (fit) {                                             // recuadro con el resultado
+                const lines = this._lineResultLines(fit).map(l => ({ t: l.t + (l.note ? '   · ' + l.note : ''), b: l.b }));
+                ctx.font = '11px ui-monospace,Menlo,Consolas,monospace';
+                const tw = Math.min(pw - 16, Math.max(...lines.map(l => ctx.measureText(l.t).width)) + 16);
+                const th = lines.length * 15 + 10;
+                // en la esquina de arriba donde no hay puntos: a la izquierda si la curva sube
+                const rising = fit.n ? (fit.a < 0) : (fit.a > 0);
+                const bx = rising ? X(0) + 8 : X(L) - tw - 8, by = plotTop + 8;
+                if (th < ph - 16 && tw > 60) {
+                  ctx.fillStyle = 'rgba(0,0,0,0.72)'; ctx.fillRect(bx, by, tw, th);
+                  ctx.strokeStyle = '#444'; ctx.lineWidth = 1; ctx.strokeRect(bx, by, tw, th);
+                  lines.forEach((l, i) => {
+                    ctx.fillStyle = l.b ? '#fff' : '#d0d0d0';
+                    ctx.font = (l.b ? 'bold ' : '') + '11px ui-monospace,Menlo,Consolas,monospace';
+                    ctx.fillText(l.t, bx + 8, by + 17 + i * 15, tw - 14);
+                  });
+                }
+              }
+            }
+          }
+
+          // --- punto activo: guía vertical y sus datos ---
+          if (ap) {
+            ctx.save();
+            ctx.setLineDash([4, 4]); ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.moveTo(xa, yR + ringR); ctx.lineTo(xa, hasPlot ? plotBottom : yR + 30); ctx.stroke();
+            ctx.restore();
+            let txt = 'x = ' + ap.x.toFixed(1) + ' cm  ' + (ap.value === null ? '—  ' + T.noval : '=  ' + this._fmtVal(ap.value) + this._unit());
+            if (ap.value !== null && ap.raw != null) txt += '   (' + T.read + ': ' + this._fmtSig(ap.raw) + (line.practice === 'grafito' ? ' V' : '') + ')';
+            ctx.font = '12px ' + FONT;
+            const bw = Math.min(W - 16, ctx.measureText(txt).width + 20);
+            ctx.fillStyle = '#000'; ctx.fillRect(W - bw - 12, H - 30, bw, 22);
+            ctx.fillStyle = '#fff'; ctx.fillText(txt, W - bw - 2, H - 15);
+          }
+        }
+
+        // ----- Ayuda de montaje de cada práctica en línea -----
+        _lineHelpHTML(kind) {
+          const lang = this._lang();
+          const mb = (() => {
+            let leds = '';
+            for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) leds += '<rect x="' + (62 + c * 13) + '" y="' + (48 + r * 13) + '" width="5" height="8" fill="#5a2a2a"/>';
+            let pads = '';
+            for (const [lab, x] of [['0', 38], ['1', 68], ['2', 98], ['3V', 128], ['GND', 158]]) {
+              pads += '<circle cx="' + x + '" cy="140" r="8" fill="#c9a227" stroke="#7a6212"/>' +
+                      '<text x="' + x + '" y="124" text-anchor="middle" font-size="10" fill="#e0e0e0">' + lab + '</text>';
+            }
+            return '<rect x="20" y="28" width="156" height="126" rx="12" fill="#101216" stroke="#6b7686" stroke-width="2"/>' +
+                   '<text x="98" y="22" text-anchor="middle" font-size="11" fill="#9e9e9e">micro:bit</text>' + leds + pads;
+          })();
+          const color = (x) => x
+            .replace(/%GND%/g, '<span style="color:#42a5f5;font-weight:700;">GND</span>')
+            .replace(/%V3%/g, '<span style="color:#ef5350;font-weight:700;">3V</span>')
+            .replace(/%P1%/g, '<span style="color:#fdd835;font-weight:700;">P1</span>');
+          const wrap = (svg, T) => svg +
+            '<ol>' + T.steps.map(x => '<li>' + color(x) + '</li>').join('') + '</ol>' +
+            (T.how ? '<h4>' + T.howT + '</h4><p>' + color(T.how) + '</p>' : '') +
+            '<h4>' + T.careT + '</h4><ul>' + T.care.map(x => '<li>' + color(x) + '</li>').join('') + '</ul>' +
+            '<button type="button" class="mapeo-btn primary" data-act="code" style="margin-top:12px;">' + T.next + '</button>';
+
+          if (kind === 'grafito') {
+            const T = {
+              es: {
+                aria: 'Conexiones para medir la resistencia de un trazo de grafito', trace: 'trazo de grafito sobre papel', probe: 'punta de prueba', rref: 'R ref',
+                steps: [
+                  '<strong>Trazo.</strong> Sobre una hoja, dibujá con un lápiz blando (6B o más) una franja de unos 20 cm de largo y medio centímetro de ancho, bien cargada y sin huecos. Marcá al costado una raya por cada centímetro.',
+                  '<strong>Cables.</strong> %GND% va al comienzo del trazo: apoyá ahí una moneda o un clip que pise el grafito y enganchá el cocodrilo. La resistencia de referencia va entre %V3% y %P1%. A %P1% conectá también la punta de prueba (un cable con la punta pelada).',
+                  '<strong>Resistencia de referencia.</strong> Escribí su valor en el paso 1. Conviene que se parezca a la resistencia del trazo completo: con 100 kΩ suele andar. Si todas las lecturas dan cerca de 3,3 V, usá una más grande; si dan cerca de 0 V, una más chica.',
+                  '<strong>Medición.</strong> Apoyá la punta sobre el trazo en la marca que indica la pantalla y presioná <strong>A</strong>.'
+                ],
+                howT: 'Cómo se obtiene la resistencia',
+                how: 'El tramo de grafito que va desde %GND% hasta la punta y la resistencia de referencia forman un divisor de tensión. La micro:bit mide la tensión V en %P1% y la página calcula R = R<sub>ref</sub> · V / (3,3 − V). Al alejar la punta hay más grafito en el camino y la resistencia crece: si el trazo es parejo, lo hace en proporción a la distancia.',
+                careT: 'Cuidados',
+                care: [
+                  'Apoyá la punta siempre con la misma presión y sin tocar el grafito con los dedos: el cuerpo también conduce.',
+                  'La resistencia del contacto con la moneda se suma a todas las medidas: aparece como el valor de la recta en x = 0.',
+                  'No cambies el número 3300 del programa: la página usa 3,3 V para hacer la cuenta.',
+                  'Si el trazo es muy fino o claro, la resistencia es demasiado alta y las lecturas se vuelven inestables: repasalo.'
+                ],
+                next: 'Siguiente: código para la micro:bit'
+              },
+              en: {
+                aria: 'Wiring to measure the resistance of a graphite trace', trace: 'graphite trace on paper', probe: 'probe tip', rref: 'R ref',
+                steps: [
+                  '<strong>Trace.</strong> On a sheet of paper, draw a strip about 20 cm long and half a centimetre wide with a soft pencil (6B or softer), heavily shaded and without gaps. Mark a tick every centimetre beside it.',
+                  '<strong>Wires.</strong> %GND% goes to the start of the trace: rest a coin or a paper clip on the graphite there and clip onto it. The reference resistor goes between %V3% and %P1%. Also connect the probe (a wire with a bare tip) to %P1%.',
+                  '<strong>Reference resistor.</strong> Type its value in step 1. It should be similar to the resistance of the whole trace: 100 kΩ usually works. If every reading is near 3.3 V use a larger one; if near 0 V, a smaller one.',
+                  '<strong>Measurement.</strong> Touch the trace with the probe at the mark shown on screen and press <strong>A</strong>.'
+                ],
+                howT: 'How the resistance is obtained',
+                how: 'The graphite between %GND% and the probe, together with the reference resistor, forms a voltage divider. The micro:bit measures the voltage V at %P1% and the page computes R = R<sub>ref</sub> · V / (3.3 − V). Moving the probe away adds more graphite to the path, so the resistance grows: in proportion to the distance if the trace is even.',
+                careT: 'Care',
+                care: [
+                  'Press the probe with the same force every time and do not touch the graphite with your fingers: the body conducts too.',
+                  'The contact resistance at the coin adds to every reading: it shows up as the value of the line at x = 0.',
+                  'Do not change the number 3300 in the program: the page uses 3.3 V in its calculation.',
+                  'If the trace is too thin or faint its resistance is too high and readings become unstable: go over it again.'
+                ],
+                next: 'Next: code for the micro:bit'
+              },
+              pt: {
+                aria: 'Ligações para medir a resistência de um traço de grafite', trace: 'traço de grafite sobre papel', probe: 'ponta de prova', rref: 'R ref',
+                steps: [
+                  '<strong>Traço.</strong> Numa folha, desenhe com um lápis macio (6B ou mais) uma faixa de uns 20 cm de comprimento e meio centímetro de largura, bem carregada e sem falhas. Marque ao lado um risco a cada centímetro.',
+                  '<strong>Cabos.</strong> %GND% vai ao começo do traço: apoie ali uma moeda ou um clipe sobre o grafite e prenda a garra. O resistor de referência vai entre %V3% e %P1%. A %P1% ligue também a ponta de prova (um fio com a ponta desencapada).',
+                  '<strong>Resistor de referência.</strong> Escreva o seu valor no passo 1. Convém que seja parecido com a resistência do traço inteiro: 100 kΩ costuma servir. Se todas as leituras ficam perto de 3,3 V, use um maior; se ficam perto de 0 V, um menor.',
+                  '<strong>Medição.</strong> Encoste a ponta no traço, na marca que a tela indica, e pressione <strong>A</strong>.'
+                ],
+                howT: 'Como se obtém a resistência',
+                how: 'O trecho de grafite entre %GND% e a ponta e o resistor de referência formam um divisor de tensão. O micro:bit mede a tensão V em %P1% e a página calcula R = R<sub>ref</sub> · V / (3,3 − V). Ao afastar a ponta há mais grafite no caminho e a resistência cresce: se o traço é uniforme, em proporção à distância.',
+                careT: 'Cuidados',
+                care: [
+                  'Encoste a ponta sempre com a mesma pressão e sem tocar o grafite com os dedos: o corpo também conduz.',
+                  'A resistência do contato com a moeda soma-se a todas as medidas: aparece como o valor da reta em x = 0.',
+                  'Não mude o número 3300 do programa: a página usa 3,3 V para fazer a conta.',
+                  'Se o traço é muito fino ou claro, a resistência é alta demais e as leituras ficam instáveis: reforce-o.'
+                ],
+                next: 'Seguinte: código para o micro:bit'
+              }
+            }[lang];
+            let ticks = '';
+            for (let i = 0; i <= 10; i++) ticks += '<line x1="' + (250 + i * 27) + '" y1="196" x2="' + (250 + i * 27) + '" y2="' + (i % 5 === 0 ? 206 : 202) + '" stroke="#555" stroke-width="1"/>';
+            const svg =
+              '<svg viewBox="0 0 560 270" role="img" aria-label="' + T.aria + '" style="width:100%;height:auto;background:#1a1d23;border:1px solid #2b303b;">' +
+                mb +
+                // hoja con el trazo
+                '<rect x="230" y="150" width="318" height="74" fill="#ece7da"/>' +
+                '<rect x="250" y="176" width="270" height="14" fill="#4b4b4b"/>' + ticks +
+                '<text x="389" y="244" text-anchor="middle" font-size="11" fill="#9e9e9e">' + T.trace + '</text>' +
+                // GND al comienzo del trazo
+                '<path d="M158 148 C158 200, 205 184, 244 184" fill="none" stroke="#42a5f5" stroke-width="3"/>' +
+                '<rect x="240" y="172" width="16" height="22" fill="#263238" stroke="#90a4ae"/>' +
+                '<text x="248" y="166" text-anchor="middle" font-size="11" font-weight="700" fill="#42a5f5">GND</text>' +
+                // 3V → resistencia de referencia → nodo de P1
+                '<path d="M128 148 L128 174 L114 174" fill="none" stroke="#ef5350" stroke-width="3"/>' +
+                '<rect x="82" y="166" width="32" height="16" fill="#d7ccc8" stroke="#8d6e63" stroke-width="1.5"/>' +
+                '<line x1="90" y1="166" x2="90" y2="182" stroke="#6d4c41" stroke-width="2"/><line x1="97" y1="166" x2="97" y2="182" stroke="#212121" stroke-width="2"/><line x1="104" y1="166" x2="104" y2="182" stroke="#fdd835" stroke-width="2"/>' +
+                '<text x="98" y="198" text-anchor="middle" font-size="11" fill="#e0e0e0">' + T.rref + '</text>' +
+                '<path d="M82 174 L68 174 L68 148" fill="none" stroke="#fdd835" stroke-width="3"/>' +
+                '<circle cx="68" cy="174" r="4" fill="#fdd835"/>' +
+                // punta de prueba
+                '<path d="M68 174 C68 262, 300 262, 372 222 S 400 150, 400 174" fill="none" stroke="#fdd835" stroke-width="3"/>' +
+                '<circle cx="400" cy="178" r="6" fill="#fdd835" stroke="#000"/>' +
+                '<text x="412" y="166" font-size="11" fill="#fdd835">' + T.probe + ' (P1)</text>' +
+              '</svg>';
+            return wrap(svg, T);
+          }
+
+          const isLamp = (kind === 'luz');
+          const T = (isLamp ? {
+            es: {
+              aria: 'Montaje para medir la iluminación a distintas distancias de una lámpara', src: 'lámpara', d0: 'distancia al primer punto', rule: 'regla o cinta métrica',
+              steps: [
+                '<strong>Lugar.</strong> Una habitación a oscuras o con poca luz, y una lámpara chica y sin pantalla (la linterna de un celular sirve). Cuanto más chica la fuente, mejor se cumple la ley del inverso del cuadrado.',
+                '<strong>Regla.</strong> Poné una regla o cinta en línea recta desde la lámpara. Elegí el primer punto a 10 cm o más y escribí esa distancia en el paso 1.',
+                '<strong>Medición.</strong> Apoyá la micro:bit en cada marca, con los LED mirando a la lámpara y siempre a la misma altura. Presioná <strong>A</strong> y retirá la mano: mide medio segundo después.',
+                '<strong>Lux.</strong> La micro:bit entrega un nivel de 0 a 255, sin unidad. Para pasarlo a lux, calibralo con «Calibrar con un luxómetro» (paso 1).'
+              ],
+              howT: 'Qué se espera',
+              how: 'Para una fuente chica, la iluminación cae con el cuadrado de la distancia: E = k/d² + c, donde c es la luz de fondo de la habitación. El ajuste «Inversa al cuadrado» da k y c.',
+              careT: 'Cuidados',
+              care: [
+                'Si muy cerca la lectura llega a 255, el sensor está saturado: empezá más lejos.',
+                'Evitá reflejos en mesas claras o paredes cercanas: suman luz que no viene directo de la lámpara.',
+                'No mires la lámpara de cerca ni la toques si calienta.'
+              ],
+              next: 'Siguiente: código para la micro:bit'
+            },
+            en: {
+              aria: 'Setup to measure illuminance at different distances from a lamp', src: 'lamp', d0: 'distance to the first point', rule: 'ruler or tape measure',
+              steps: [
+                '<strong>Place.</strong> A dark or dim room, and a small bare lamp (a phone torch works). The smaller the source, the better the inverse-square law holds.',
+                '<strong>Ruler.</strong> Lay a ruler or tape in a straight line from the lamp. Choose the first point at 10 cm or more and type that distance in step 1.',
+                '<strong>Measurement.</strong> Rest the micro:bit on each mark, LEDs facing the lamp and always at the same height. Press <strong>A</strong> and move your hand away: it measures half a second later.',
+                '<strong>Lux.</strong> The micro:bit returns a unitless level from 0 to 255. To turn it into lux, calibrate it with “Calibrate with a lux meter” (step 1).'
+              ],
+              howT: 'What to expect',
+              how: 'For a small source, illuminance falls with the square of the distance: E = k/d² + c, where c is the background light of the room. The “Inverse square” fit gives k and c.',
+              careT: 'Care',
+              care: [
+                'If the reading reaches 255 close to the lamp, the sensor is saturated: start farther away.',
+                'Avoid reflections from light tables or nearby walls: they add light that does not come straight from the lamp.',
+                'Do not look at the lamp up close or touch it if it gets hot.'
+              ],
+              next: 'Next: code for the micro:bit'
+            },
+            pt: {
+              aria: 'Montagem para medir a iluminação a diferentes distâncias de uma lâmpada', src: 'lâmpada', d0: 'distância ao primeiro ponto', rule: 'régua ou fita métrica',
+              steps: [
+                '<strong>Lugar.</strong> Um quarto escuro ou com pouca luz, e uma lâmpada pequena e sem cúpula (a lanterna de um celular serve). Quanto menor a fonte, melhor vale a lei do inverso do quadrado.',
+                '<strong>Régua.</strong> Coloque uma régua ou fita em linha reta a partir da lâmpada. Escolha o primeiro ponto a 10 cm ou mais e escreva essa distância no passo 1.',
+                '<strong>Medição.</strong> Apoie o micro:bit em cada marca, com os LEDs voltados para a lâmpada e sempre à mesma altura. Pressione <strong>A</strong> e retire a mão: mede meio segundo depois.',
+                '<strong>Lux.</strong> O micro:bit entrega um nível de 0 a 255, sem unidade. Para passá-lo a lux, calibre com «Calibrar com um luxímetro» (passo 1).'
+              ],
+              howT: 'O que se espera',
+              how: 'Para uma fonte pequena, a iluminação cai com o quadrado da distância: E = k/d² + c, onde c é a luz de fundo do quarto. O ajuste «Inversa ao quadrado» dá k e c.',
+              careT: 'Cuidados',
+              care: [
+                'Se muito perto a leitura chega a 255, o sensor está saturado: comece mais longe.',
+                'Evite reflexos em mesas claras ou paredes próximas: somam luz que não vem direto da lâmpada.',
+                'Não olhe a lâmpada de perto nem a toque se esquentar.'
+              ],
+              next: 'Seguinte: código para o micro:bit'
+            }
+          } : {
+            es: {
+              aria: 'Montaje para medir el campo magnético a distintas distancias de un imán', src: 'imán', d0: 'distancia al primer punto', rule: 'regla o cinta métrica',
+              steps: [
+                '<strong>Imán.</strong> Poné el imán en el extremo de una regla, con su eje (la línea que une los polos) a lo largo de la regla. Alejá otros imanes, parlantes y objetos de hierro.',
+                '<strong>Regla.</strong> Elegí el primer punto a unos 5 cm del imán y escribí esa distancia en el paso 1.',
+                '<strong>Calibración.</strong> La primera vez la micro:bit pide inclinarla hasta llenar la pantalla: es la calibración de la brújula.',
+                '<strong>Medición.</strong> Apoyá la micro:bit en cada marca, siempre con la misma orientación, y presioná <strong>A</strong>.'
+              ],
+              howT: 'Qué se espera',
+              how: 'Lejos del imán, el campo sobre su eje cae con el cubo de la distancia: B = k/d³ + c, donde c es el campo de fondo (el de la Tierra, unos 20 a 60 µT). El ajuste «Inversa al cubo» da k y c.',
+              careT: 'Cuidados',
+              care: [
+                'Muy cerca de un imán fuerte el sensor se satura: empezá más lejos.',
+                'No acerques imanes potentes a tarjetas, celulares ni discos.',
+                'No gires la placa entre un punto y otro: el sensor mide la suma del campo del imán y el de la Tierra.'
+              ],
+              next: 'Siguiente: código para la micro:bit'
+            },
+            en: {
+              aria: 'Setup to measure the magnetic field at different distances from a magnet', src: 'magnet', d0: 'distance to the first point', rule: 'ruler or tape measure',
+              steps: [
+                '<strong>Magnet.</strong> Put the magnet at the end of a ruler, with its axis (the line joining the poles) along the ruler. Keep other magnets, speakers and iron objects away.',
+                '<strong>Ruler.</strong> Choose the first point about 5 cm from the magnet and type that distance in step 1.',
+                '<strong>Calibration.</strong> The first time, the micro:bit asks you to tilt it until the screen fills: that calibrates the compass.',
+                '<strong>Measurement.</strong> Rest the micro:bit on each mark, always with the same orientation, and press <strong>A</strong>.'
+              ],
+              howT: 'What to expect',
+              how: 'Far from the magnet, the field on its axis falls with the cube of the distance: B = k/d³ + c, where c is the background field (the Earth\'s, about 20 to 60 µT). The “Inverse cube” fit gives k and c.',
+              careT: 'Care',
+              care: [
+                'Very close to a strong magnet the sensor saturates: start farther away.',
+                'Keep strong magnets away from cards, phones and disks.',
+                'Do not rotate the board between points: the sensor measures the sum of the magnet\'s field and the Earth\'s.'
+              ],
+              next: 'Next: code for the micro:bit'
+            },
+            pt: {
+              aria: 'Montagem para medir o campo magnético a diferentes distâncias de um ímã', src: 'ímã', d0: 'distância ao primeiro ponto', rule: 'régua ou fita métrica',
+              steps: [
+                '<strong>Ímã.</strong> Coloque o ímã na ponta de uma régua, com o seu eixo (a linha que une os polos) ao longo da régua. Afaste outros ímãs, alto-falantes e objetos de ferro.',
+                '<strong>Régua.</strong> Escolha o primeiro ponto a uns 5 cm do ímã e escreva essa distância no passo 1.',
+                '<strong>Calibração.</strong> Na primeira vez o micro:bit pede para incliná-lo até encher a tela: é a calibração da bússola.',
+                '<strong>Medição.</strong> Apoie o micro:bit em cada marca, sempre com a mesma orientação, e pressione <strong>A</strong>.'
+              ],
+              howT: 'O que se espera',
+              how: 'Longe do ímã, o campo sobre o seu eixo cai com o cubo da distância: B = k/d³ + c, onde c é o campo de fundo (o da Terra, uns 20 a 60 µT). O ajuste «Inversa ao cubo» dá k e c.',
+              careT: 'Cuidados',
+              care: [
+                'Muito perto de um ímã forte o sensor satura: comece mais longe.',
+                'Não aproxime ímãs potentes de cartões, celulares nem discos.',
+                'Não gire a placa entre um ponto e outro: o sensor mede a soma do campo do ímã e do da Terra.'
+              ],
+              next: 'Seguinte: código para o micro:bit'
+            }
+          })[lang];
+          let ticks = '';
+          for (let i = 0; i <= 10; i++) ticks += '<line x1="' + (190 + i * 34) + '" y1="150" x2="' + (190 + i * 34) + '" y2="' + (i % 5 === 0 ? 162 : 157) + '" stroke="#8a8f98" stroke-width="1"/>';
+          let rays = '';
+          if (isLamp) for (let k = 0; k < 8; k++) { const an = k * Math.PI / 4; rays += '<line x1="' + (70 + 20 * Math.cos(an)).toFixed(1) + '" y1="' + (110 + 20 * Math.sin(an)).toFixed(1) + '" x2="' + (70 + 30 * Math.cos(an)).toFixed(1) + '" y2="' + (110 + 30 * Math.sin(an)).toFixed(1) + '" stroke="#fdd835" stroke-width="3"/>'; }
+          const source = isLamp
+            ? rays + '<circle cx="70" cy="110" r="14" fill="#fdd835"/>'
+            : '<rect x="38" y="94" width="32" height="32" fill="#ef5350"/><rect x="70" y="94" width="32" height="32" fill="#42a5f5"/>' +
+              '<text x="54" y="115" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">N</text><text x="86" y="115" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">S</text>';
+          let leds = '';
+          for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) leds += '<rect x="' + (341 + c * 10) + '" y="' + (93 + r * 10) + '" width="4" height="5" fill="#e53935"/>';
+          const xs = isLamp ? 70 : 102;
+          const svg =
+            '<svg viewBox="0 0 560 210" role="img" aria-label="' + T.aria + '" style="width:100%;height:auto;background:#1a1d23;border:1px solid #2b303b;">' +
+              source +
+              '<text x="70" y="' + (isLamp ? 160 : 146) + '" text-anchor="middle" font-size="11" fill="#9e9e9e">' + T.src + '</text>' +
+              // regla
+              '<line x1="190" y1="150" x2="530" y2="150" stroke="#8a8f98" stroke-width="2"/>' + ticks +
+              '<text x="360" y="184" text-anchor="middle" font-size="11" fill="#9e9e9e">' + T.rule + '</text>' +
+              // cota de la distancia al primer punto
+              '<line x1="' + xs + '" y1="58" x2="190" y2="58" stroke="#bdbdbd" stroke-width="1"/>' +
+              '<line x1="' + xs + '" y1="52" x2="' + xs + '" y2="64" stroke="#bdbdbd"/><line x1="190" y1="52" x2="190" y2="64" stroke="#bdbdbd"/>' +
+              '<text x="' + ((xs + 190) / 2) + '" y="48" text-anchor="middle" font-size="11" fill="#e0e0e0">' + T.d0 + '</text>' +
+              // micro:bit sobre una marca
+              '<rect x="334" y="86" width="44" height="38" rx="5" fill="#101216" stroke="#9aa3ad" stroke-width="2"/>' + leds +
+              '<text x="356" y="78" text-anchor="middle" font-size="11" fill="#e0e0e0">micro:bit</text>' +
+              '<line x1="356" y1="124" x2="356" y2="150" stroke="#fff" stroke-width="1" stroke-dasharray="3 3"/>' +
+              '<circle cx="356" cy="150" r="5" fill="#fff"/>' +
+            '</svg>';
+          return wrap(svg, T);
+        }
+
         _regenerateGrid() {
           const w  = parseFloat(this._inputs.w.value);
           const h  = parseFloat(this._inputs.h.value);
           const sx = parseFloat(this._inputs.sx.value);
           const sy = parseFloat(this._inputs.sy.value);
-          const nx = Math.floor(w / sx) + 1;
-          const ny = Math.floor(h / sy) + 1;
+          // (el 1e-9 evita perder el último punto por redondeo: 0,3 / 0,1 = 2,9999…)
+          const nx = Math.floor(w / sx + 1e-9) + 1;
+          const ny = Math.floor(h / sy + 1e-9) + 1;
           const points = [];
           for (let j = 0; j < ny; j++) {
             for (let i = 0; i < nx; i++) {
-              points.push({ x: i*sx, y: j*sy, value: null });
+              points.push({ x: i*sx, y: j*sy, value: null, raw: null });
             }
           }
           this.grid = { widthCm:w, heightCm:h, stepXCm:sx, stepYCm:sy, nx, ny, points };
+          // Modo línea: vale mientras la grilla sea una sola fila. Si se cargó
+          // o generó otra cosa (un CSV 2D, las dimensiones a mano), se vuelve al plano.
+          if (this._line) {
+            if (ny !== 1) { this._line = null; if (this._guideReady) { this._setDimUI('2d'); } }
+            else { this._line.length = w; this._line.step = sx; }
+          }
           this.activePoint = null;
           this._undoStack = [];
           this._recomputeBlocked();
@@ -29392,7 +30516,7 @@ bluetooth.startIOPinService()</pre>
             // Se abre siempre en la pestaña que corresponde: «Campo 2D», o
             // «Análisis 1D» si la grilla es una sola línea de puntos (ahí no
             // hay mapa que dibujar).
-            if (this._isLineGrid()) { this._switchProTab('1d'); return; }
+            if (this._isLineGrid()) { this._lineProTemplate(); this._switchProTab('1d'); return; }
             this._switchProTab('2d');
             this._renderPro();
           };
@@ -30038,7 +31162,8 @@ bluetooth.startIOPinService()</pre>
         _makecodeSensors() {
           return {
             voltage: { label:'Voltaje (cubeta)', note:'Mide el potencial de la punta de prueba respecto de GND, en volts (0 a 3,3 V), promediando 20 lecturas. GND va a un electrodo, 3V al otro y el pin elegido a la punta. Con pilas, cambiá 3300 por 3000.' },
-            light:  { label:'Luz', sensor:'input.lightLevel()', note:'Devuelve 0-255 (0 oscuridad, 255 luz directa). Funciona en V1 y V2.' },
+            resist: { label:'Resistencia (grafito)', note:'Mide la tensión de la punta respecto de GND, en volts (0 a 3,3 V), promediando 20 lecturas. Con la resistencia de referencia entre 3V y el pin, MAPEO pasa esa tensión a resistencia: no cambies el número 3300 del programa.' },
+            light:  { label:'Luz', sensor:'input.lightLevel()', note:'Devuelve el nivel de luz de 0 a 255 (0 oscuridad, 255 luz directa), promediando 10 lecturas. No tiene unidad: para pasarlo a lux hay que calibrarlo contra un luxómetro. Funciona en V1 y V2.' },
             magnet: { label:'Imán', sensor:'input.magneticForce(Dimension.Strength)', note:'Devuelve µT (microteslas). Calibrar la primera vez moviendo la micro:bit en círculo.' },
             sound:  { label:'Sonido', sensor:'input.soundLevel()', note:'Devuelve 0-255. Solo micro:bit V2 (tiene micrófono).' },
             temp:   { label:'Temperatura', sensor:'input.temperature()', note:'Devuelve °C del CPU (NO temperatura ambiente — está sesgada hacia arriba por autocalentamiento).' }
@@ -30054,18 +31179,26 @@ bluetooth.startIOPinService()</pre>
           // bloque que sigue (el globito del bloque). Las variables se declaran
           // arriba y se asignan adentro, así los bloques las reinician en cada medida.
           const L = [];
-          const isV = (sensorKey === 'voltage');
-          if (isV) L.push('let suma = 0');
+          const isR = (sensorKey === 'resist');
+          const isL = (sensorKey === 'light');
+          const isV = (sensorKey === 'voltage') || isR;     // los dos leen la tensión de un pin
+          if (isV || isL) L.push('let suma = 0');
           L.push('let valor = 0');
           if (!isSerial) {
             L.push('// Enciende el servicio Bluetooth (UART) por el que se envían las medidas.');
             L.push('bluetooth.startUartService()');
           }
-          L.push(isV
+          if (isL) {
+            L.push('// La primera lectura del sensor de luz siempre da 0: se hace una al empezar para dejarlo encendido.');
+            L.push('valor = input.lightLevel()');
+          }
+          L.push(isR
+            ? '// MAPEO · resistencia de un trazo de grafito. Conexiones: GND al comienzo del trazo, la resistencia de referencia entre 3V y ' + pin + ', y ' + pin + ' también a la punta de prueba. El corazón avisa que el programa está listo.'
+            : isV
             ? '// MAPEO · potencial eléctrico en la cubeta con agua. Conexiones: GND al electrodo (−), 3V al electrodo (+) y ' + pin + ' a la punta de prueba. El corazón avisa que el programa está listo.'
             : '// MAPEO · ' + s.label.toLowerCase() + '. El corazón avisa que el programa está listo.');
           L.push('basic.showIcon(IconNames.Heart)');
-          L.push('// Botón A: mide donde está ' + (isV ? 'la punta' : 'el sensor') + ' y envía el valor a MAPEO.');
+          L.push('// Botón A: mide donde está ' + (isV ? 'la punta' : isL ? 'la micro:bit' : 'el sensor') + ' y envía el valor a MAPEO.');
           L.push('input.onButtonPressed(Button.A, function () {');
           if (isV) {
             L.push('    // Empieza la suma desde cero.');
@@ -30076,8 +31209,24 @@ bluetooth.startIOPinService()</pre>
             L.push('        // Espera 2 ms entre una lectura y la siguiente.');
             L.push('        basic.pause(2)');
             L.push('    }');
-            L.push('    // Promedio (suma / 20) pasado a volts: 1023 equivale a 3,3 V (3300 mV). Se redondea al milivolt. Con pilas, cambiar 3300 por 3000.');
+            L.push(isR
+              ? '    // Promedio (suma / 20) pasado a volts: 1023 equivale a 3,3 V (3300 mV). Se redondea al milivolt. No cambiar el 3300: MAPEO usa 3,3 V para calcular la resistencia.'
+              : '    // Promedio (suma / 20) pasado a volts: 1023 equivale a 3,3 V (3300 mV). Se redondea al milivolt. Con pilas, cambiar 3300 por 3000.');
             L.push('    valor = Math.round(suma / 20 * 3300 / 1023) / 1000');
+          } else if (isL) {
+            L.push('    // Apaga la pantalla y espera medio segundo: da tiempo a retirar la mano para no tapar la luz.');
+            L.push('    basic.clearScreen()');
+            L.push('    basic.pause(500)');
+            L.push('    // Empieza la suma desde cero.');
+            L.push('    suma = 0');
+            L.push('    // Repite 10 veces: lee el nivel de luz (de 0 a 255) y lo suma. Promediar varias lecturas reduce el ruido.');
+            L.push('    for (let i = 0; i < 10; i++) {');
+            L.push('        suma += input.lightLevel()');
+            L.push('        // Espera 20 ms entre una lectura y la siguiente.');
+            L.push('        basic.pause(20)');
+            L.push('    }');
+            L.push('    // Promedio de las 10 lecturas, con un decimal.');
+            L.push('    valor = Math.round(suma) / 10');
           } else {
             L.push('    // Lee el sensor y guarda la lectura.');
             L.push('    valor = ' + s.sensor);
@@ -30109,7 +31258,8 @@ bluetooth.startIOPinService()</pre>
           if (this._closeSidebar) this._closeSidebar();
           if (!this._mcSelected) {
             const pr = (this.sidebar.querySelector('#mp-practice') || {}).value;
-            this._mcSelected = ({ cubeta:'voltage', magnetic:'magnet', light:'light', temperature:'temp', sound:'sound' })[pr] || 'voltage';
+            const lineSensor = this._line ? (MapeoController.LINE_PRACTICES[this._line.practice] || {}).sensor : null;
+            this._mcSelected = lineSensor || ({ cubeta:'voltage', magnetic:'magnet', light:'light', temperature:'temp', sound:'sound' })[pr] || 'voltage';
           }
           this._mcPin = this._mcPin || 'P1';
           // Transporte por defecto: USB (primera opción). Solo si ya hay una
@@ -30174,7 +31324,7 @@ bluetooth.startIOPinService()</pre>
           const usbNote = document.getElementById('mapeo-mc-note-usb');
           if (usbNote) usbNote.style.display = (this._mcTransport === 'serial') ? '' : 'none';
           const pinRow = document.getElementById('mapeo-mc-pinrow');
-          if (pinRow) pinRow.style.display = (this._mcSelected === 'voltage') ? '' : 'none';
+          if (pinRow) pinRow.style.display = (this._mcSelected === 'voltage' || this._mcSelected === 'resist') ? '' : 'none';
         }
 
         // Entrega directa desde los handlers BLE/serial cuando solo MAPEO
@@ -30427,6 +31577,11 @@ bluetooth.startIOPinService()</pre>
             // Práctica de cubeta: qué electrodos se dibujan (opcional; los
             // archivos viejos no lo traen).
             setup: this._setup ? JSON.parse(JSON.stringify(this._setup)) : null,
+            // Mapeo en una línea (opcional) y calibración a lux
+            line: this._line ? JSON.parse(JSON.stringify(this._line)) : null,
+            lux: (this._lux && (this._lux.a || (this._lux.cal && this._lux.cal.length))) ? JSON.parse(JSON.stringify(this._lux)) : null,
+            // Lecturas originales de los puntos que se convierten (resistencia, lux)
+            raws: this.grid.points.some(p => p.raw != null) ? this.grid.points.map(p => (p.raw == null ? null : p.raw)) : null,
             // Solo persistimos el array de valores, no el de objetos completos
             // (las coordenadas son redundantes — se reconstruyen del paso/dim).
             // Esto reduce el blob ~3x.
@@ -30472,6 +31627,25 @@ bluetooth.startIOPinService()</pre>
             } else if (pr && pr.value === 'cubeta') pr.value = 'custom';
             if (box && pr) box.style.display = (pr.value === 'cubeta') ? '' : 'none';
           }
+          // Mapeo en una línea y calibración a lux (los archivos viejos no los traen)
+          {
+            const q = (id) => this.sidebar.querySelector('#' + id);
+            const okLine = blob.line && typeof blob.line === 'object' && MapeoController.LINE_PRACTICES[blob.line.practice] && !this._setup;
+            this._line = okLine ? this._normalizeLine(Object.assign({}, blob.line, { length: +blob.widthCm, step: +blob.stepXCm })) : null;
+            if (this._line) {
+              q('mp-practice-1d').value = this._line.practice;
+              q('mp-line-len').value = this._line.length; q('mp-line-step').value = this._line.step;
+              q('mp-line-d0').value = this._line.d0; q('mp-line-rref').value = this._line.rref;
+              q('mp-line-model').value = this._line.model;
+            }
+            if (blob.lux && typeof blob.lux === 'object') {
+              this._lux = { a: Number.isFinite(blob.lux.a) ? blob.lux.a : null, b: Number.isFinite(blob.lux.b) ? blob.lux.b : 1, cal: Array.isArray(blob.lux.cal) ? blob.lux.cal.slice(0, 40) : [] };
+              this._syncLuxInputs();
+            }
+            Object.assign(this._guide, { dim: this._line ? '1d' : '2d', line: this._line ? JSON.parse(JSON.stringify(this._line)) : null });
+            if (this._line) { this._guide.practice1d = this._line.practice; this._guide.prepared = true; }
+            this._saveGuide();
+          }
           this._booting = true;
           this._regenerateGrid(); // crea this.grid.points con value=null
           this._booting = false;
@@ -30480,7 +31654,15 @@ bluetooth.startIOPinService()</pre>
               const v = blob.values[i];
               this.grid.points[i].value = (typeof v === 'number' && Number.isFinite(v)) ? v : null;
             }
+            if (Array.isArray(blob.raws) && blob.raws.length === this.grid.points.length) {
+              for (let i = 0; i < blob.raws.length; i++) {
+                const r = blob.raws[i];
+                this.grid.points[i].raw = (typeof r === 'number' && Number.isFinite(r)) ? r : null;
+              }
+            }
           }
+          this._setDimUI(this._line ? '1d' : '2d');
+          if (this._line) this._syncMagnitude();
           this.activePoint = this.isCapturing ? this._nextEmpty(null) : null;
           this._updateInfo();
           this._draw();
@@ -30698,7 +31880,7 @@ bluetooth.startIOPinService()</pre>
           sec.style.display = '';
           const coordsEl = sec.querySelector('#mp-active-coords');
           const valEl = sec.querySelector('#mp-active-val');
-          if (coordsEl) coordsEl.textContent = `(${ap.x.toFixed(2)}, ${ap.y.toFixed(2)}) cm`;
+          if (coordsEl) coordsEl.textContent = this._line ? `x = ${ap.x.toFixed(2)} cm` : `(${ap.x.toFixed(2)}, ${ap.y.toFixed(2)}) cm`;
           if (valEl && document.activeElement !== valEl) {
             // No piso lo que el usuario está escribiendo.
             valEl.value = (ap.value === null || ap.value === undefined) ? '' : ap.value;
@@ -30803,6 +31985,7 @@ bluetooth.startIOPinService()</pre>
         _smooth(radius) {
           if (!this.grid) { this._toast('Generá una grilla primero'); return; }
           const { nx, ny, points } = this.grid;
+          this._dropRaws();
           const orig = points.map(p => p.value);
           let touched = 0;
           for (let j = 0; j < ny; j++) {
@@ -30832,6 +32015,7 @@ bluetooth.startIOPinService()</pre>
           const vals = this.grid.points.filter(p => p.value !== null).map(p => p.value);
           if (vals.length === 0) { this._toast('No hay puntos medidos'); return; }
           const min = _arrMin(vals);
+          this._dropRaws();
           this.grid.points.forEach(p => { if (p.value !== null) p.value -= min; });
           this._updateInfo();
           this._draw();
@@ -30843,6 +32027,7 @@ bluetooth.startIOPinService()</pre>
           if (!this.grid) { this._toast('Generá una grilla primero'); return; }
           const vals = this.grid.points.filter(p => p.value !== null);
           if (vals.length === 0) { this._toast('No hay puntos medidos'); return; }
+          this._dropRaws();
           this.grid.points.forEach(p => { if (p.value !== null) p.value += offset; });
           this._updateInfo();
           this._draw();
@@ -30852,7 +32037,7 @@ bluetooth.startIOPinService()</pre>
 
         _clearValues() {
           if (!this.grid) return;
-          this.grid.points.forEach(p => p.value = null);
+          this.grid.points.forEach(p => { p.value = null; p.raw = null; });
           this._updateInfo();
           this._draw();
           this._scheduleAutosave();
@@ -30892,6 +32077,10 @@ bluetooth.startIOPinService()</pre>
           });
           this._guide = {};
           this._setup = null;
+          this._line = null;
+          this._lux = { a: null, b: 1, cal: [] };
+          this._luxCalHook = null;
+          this._lineGeom = null;
           this._calStage = null; this._calTmp = {};
           this._stream = false; this._streamBuf = [];
           this._lastValue = null; this._lastReadAt = null;
@@ -30901,6 +32090,7 @@ bluetooth.startIOPinService()</pre>
           this.sidebar.querySelectorAll('details.mapeo-details').forEach(d => { d.open = false; });
           $('mp-practice').value = 'cubeta';
           $('mp-cubeta-box').style.display = '';
+          this._setDimUI('2d');
           this._readMagnitudeFromInputs();
           this.panel.querySelectorAll('.mapeo-modal.open').forEach(m => m.classList.remove('open'));
           // Grilla nueva con las medidas por defecto (sin guardarla como trabajo en curso)
@@ -30926,7 +32116,7 @@ bluetooth.startIOPinService()</pre>
           const n = this.grid.points.filter(p => p.value !== null).length;
           if (!n) { this._toast('No hay puntos medidos para borrar'); return; }
           if (!window.confirm('Se van a borrar los ' + n + ' puntos medidos. La grilla y los electrodos quedan como están. ¿Continuar?')) return;
-          this.grid.points.forEach(p => p.value = null);
+          this.grid.points.forEach(p => { p.value = null; p.raw = null; });
           this._undoStack = [];
           this.activePoint = this.isCapturing ? this._nextEmpty(null) : null;
           this._bannerKey = null;
@@ -30942,17 +32132,23 @@ bluetooth.startIOPinService()</pre>
           const done  = this.grid.points.filter(p => p.value !== null).length;
           if (this._info) {
             this._info.innerHTML =
-              `Puntos: <strong style="color:#fff;">${this.grid.nx} × ${this.grid.ny} = ${total}</strong><br>` +
+              (this._line
+                ? `Puntos: <strong style="color:#fff;">${total}</strong> (uno cada ${+this.grid.stepXCm.toFixed(2)} cm)<br>`
+                : `Puntos: <strong style="color:#fff;">${this.grid.nx} × ${this.grid.ny} = ${total}</strong><br>`) +
               (this._counts().blocked ? `Bajo electrodos (no se miden): <strong style="color:#fff;">${this._counts().blocked}</strong><br>` : '') +
               `Medidos: <strong style="color:#fff;">${done}</strong>`;
           }
           // Refrescar también stats inline y panel del punto activo en cada cambio.
           this._updateStats();
+          this._updateLineResult();
           this._refreshActivePanel();
           this._refreshGuide();
         }
         _draw() {
           if (!this.grid) return;
+          // Mapeo en una línea: se dibuja el montaje y la gráfica valor–posición
+          if (this._line && this.grid.ny === 1) { this._drawLine(); return; }
+          this._lineGeom = null;
           const ctx = this.ctx, W = this.canvas.width, H = this.canvas.height;
           ctx.fillStyle = '#1a1d23';
           ctx.fillRect(0,0,W,H);
@@ -31157,10 +32353,25 @@ bluetooth.startIOPinService()</pre>
         }
 
         _onCanvasClick(ev) {
-          if (!this.grid || !this._scale) return;
+          if (!this.grid) return;
           const rect = this.canvas.getBoundingClientRect();
           const mx = ev.clientX - rect.left;
           const my = ev.clientY - rect.top;
+          let best = null;
+          if (this._line && this._lineGeom && this.grid.ny === 1) {
+            // En línea: vale tocar el punto sobre la regla o a su altura en la
+            // gráfica; se elige el más cercano en x.
+            const { left, s, yR, plotBottom } = this._lineGeom;
+            if (my >= yR - 44 && my <= plotBottom + 18) {
+              const tol = Math.max(6, Math.min(this._isTouch ? 28 : 18, this.grid.stepXCm * s * 0.5));
+              let bestD = tol;
+              this.grid.points.forEach(p => {
+                const d = Math.abs(left + p.x * s - mx);
+                if (d <= bestD) { bestD = d; best = p; }
+              });
+            }
+          } else {
+          if (!this._scale) return;
           const { s, ox, oy } = this._scale;
           // Radio dinámico: nunca pasa el 45% del paso de grilla (sino vecinas
           // compiten). En dispositivos touch el mínimo es más amplio para
@@ -31169,13 +32380,14 @@ bluetooth.startIOPinService()</pre>
           const baseMax = this._isTouch ? 28 : 18;
           const maxR = Math.min(baseMax, stepPx * 0.45);
           if (this._edit && this._edit.on) return;   // en edición los punteros mueven electrodos
-          let best = null, bestD = maxR;
+          let bestD = maxR;
           this.grid.points.forEach(p => {
             if (this._skip(p)) return;
             const px = ox + p.x*s, py = oy - p.y*s;
             const d = Math.hypot(px - mx, py - my);
             if (d < bestD) { bestD = d; best = p; }
           });
+          }
           // Sin toggle: el click siempre selecciona la pelotita más cercana
           // (o la deselecciona si clickeás en zona vacía). Para deseleccionar
           // explícitamente, usar el botón "Deseleccionar" del sidebar.
@@ -31293,6 +32505,7 @@ bluetooth.startIOPinService()</pre>
                 <option value="gaussian">Gaussiana: A*exp(-(x-x0)²/2σ²)+C</option>
                 <option value="expdecay">Decaimiento exp.: A*exp(-x/τ)+C</option>
                 <option value="invsq">Cuadrado inverso: k/(x-x0)²</option>
+                <option value="invcube">Cubo inverso: k/(x-x0)³+C</option>
                 <option value="parallel">Placas paralelas</option>
                 <option value="point">Carga puntual: k/abs(x-x0)</option>
                 <option value="dipole">Dipolo: k/abs(x-a) - k/abs(x-b)</option>
@@ -37566,6 +38779,52 @@ bluetooth.startIOPinService()</pre>
     'No hay puntos medidos para interpolar': { en: 'There are no measured points to interpolate', pt: 'Não há pontos medidos para interpolar' },
     'No se pudo copiar — seleccioná manualmente': { en: 'Could not copy — select manually', pt: 'Não foi possível copiar — selecione manualmente' },
     'No se pudo interpolar': { en: 'Could not interpolate', pt: 'Não foi possível interpolar' },
+    'Tipo de mapeo': { en: 'Type of mapping', pt: 'Tipo de mapeamento' },
+    'En un plano (2D)': { en: 'On a plane (2D)', pt: 'Num plano (2D)' },
+    'En una línea (1D)': { en: 'Along a line (1D)', pt: 'Numa linha (1D)' },
+    'Medir punto por punto sobre una superficie: se obtiene un mapa': { en: 'Measure point by point over a surface: you get a map', pt: 'Medir ponto a ponto sobre uma superfície: obtém-se um mapa' },
+    'Medir punto por punto a lo largo de una línea: se obtiene una gráfica en función de la posición': { en: 'Measure point by point along a line: you get a graph against position', pt: 'Medir ponto a ponto ao longo de uma linha: obtém-se um gráfico em função da posição' },
+    '¿Qué vas a medir?': { en: 'What will you measure?', pt: 'O que você vai medir?' },
+    'Resistencia de un trazo de grafito': { en: 'Resistance of a graphite trace', pt: 'Resistência de um traço de grafite' },
+    'Iluminación al alejarse de una lámpara': { en: 'Illuminance moving away from a lamp', pt: 'Iluminação ao afastar-se de uma lâmpada' },
+    'Campo magnético al alejarse de un imán': { en: 'Magnetic field moving away from a magnet', pt: 'Campo magnético ao afastar-se de um ímã' },
+    'Resistencia de referencia (kΩ)': { en: 'Reference resistor (kΩ)', pt: 'Resistor de referência (kΩ)' },
+    'La micro:bit mide la tensión V en la punta y la página la pasa a resistencia: R = Rref · V / (3,3 − V).': { en: 'The micro:bit measures the voltage V at the probe and the page turns it into resistance: R = Rref · V / (3.3 − V).', pt: 'O micro:bit mede a tensão V na ponta e a página a converte em resistência: R = Rref · V / (3,3 − V).' },
+    'Distancia de la lámpara al primer punto (cm)': { en: 'Distance from the lamp to the first point (cm)', pt: 'Distância da lâmpada ao primeiro ponto (cm)' },
+    'Distancia del imán al primer punto (cm)': { en: 'Distance from the magnet to the first point (cm)', pt: 'Distância do ímã ao primeiro ponto (cm)' },
+    'Pasar la lectura a lux': { en: 'Convert the reading to lux', pt: 'Converter a leitura para lux' },
+    'sin calibrar': { en: 'not calibrated', pt: 'sem calibrar' },
+    'Calibrar con un luxómetro': { en: 'Calibrate with a lux meter', pt: 'Calibrar com um luxímetro' },
+    'Compara la lectura de la micro:bit con un luxómetro para obtener a y b': { en: 'Compares the micro:bit reading with a lux meter to obtain a and b', pt: 'Compara a leitura do micro:bit com um luxímetro para obter a e b' },
+    'Sin calibrar: se guarda la lectura de la micro:bit (0 a 255), que no tiene unidad.': { en: 'Not calibrated: the micro:bit reading (0 to 255), which has no unit, is stored.', pt: 'Sem calibrar: guarda-se a leitura do micro:bit (0 a 255), que não tem unidade.' },
+    'Preparar la línea': { en: 'Set up the line', pt: 'Preparar a linha' },
+    'Ajuste': { en: 'Fit', pt: 'Ajuste' },
+    'Recta: y = a·x + b': { en: 'Straight line: y = a·x + b', pt: 'Reta: y = a·x + b' },
+    'Inversa al cuadrado: y = k/d² + c': { en: 'Inverse square: y = k/d² + c', pt: 'Inversa ao quadrado: y = k/d² + c' },
+    'Inversa al cubo: y = k/d³ + c': { en: 'Inverse cube: y = k/d³ + c', pt: 'Inversa ao cubo: y = k/d³ + c' },
+    'Sin ajuste': { en: 'No fit', pt: 'Sem ajuste' },
+    'Análisis 1D (más modelos)': { en: '1D analysis (more models)', pt: 'Análise 1D (mais modelos)' },
+    'Abre el análisis profesional con más modelos, residuos e incertidumbres': { en: 'Opens the professional analysis with more models, residuals and uncertainties', pt: 'Abre a análise profissional com mais modelos, resíduos e incertezas' },
+    'Guardar la gráfica (PNG)': { en: 'Save the graph (PNG)', pt: 'Salvar o gráfico (PNG)' },
+    'Resistencia (grafito)': { en: 'Resistance (graphite)', pt: 'Resistência (grafite)' },
+    'Cubo inverso: k/(x-x0)³+C': { en: 'Inverse cube: k/(x-x0)³+C', pt: 'Cubo inverso: k/(x-x0)³+C' },
+    'Sin ajuste: elegí un modelo para comparar con los datos.': { en: 'No fit: choose a model to compare with the data.', pt: 'Sem ajuste: escolha um modelo para comparar com os dados.' },
+    'Medí al menos dos puntos para ver el ajuste.': { en: 'Measure at least two points to see the fit.', pt: 'Meça pelo menos dois pontos para ver o ajuste.' },
+    'resistencia por centímetro': { en: 'resistance per centimetre', pt: 'resistência por centímetro' },
+    'contacto, en x = 0': { en: 'contact, at x = 0', pt: 'contato, em x = 0' },
+    'luz de fondo': { en: 'background light', pt: 'luz de fundo' },
+    'campo de fondo': { en: 'background field', pt: 'campo de fundo' },
+    'Elegí la práctica y tocá «Preparar la línea»': { en: 'Choose the activity and press “Set up the line”', pt: 'Escolha a prática e toque em «Preparar a linha»' },
+    'Tocá un punto de la línea para empezar': { en: 'Tap a point on the line to start', pt: 'Toque num ponto da linha para começar' },
+    '¡Línea completa! Mirá la gráfica y el ajuste': { en: 'Line complete! Look at the graph and the fit', pt: 'Linha completa! Veja o gráfico e o ajuste' },
+    '¡Línea completa! Mirá la gráfica y el ajuste en el paso 5': { en: 'Line complete! Look at the graph and the fit in step 5', pt: 'Linha completa! Veja o gráfico e o ajuste no passo 5' },
+    'Lectura al máximo (3,3 V): la punta no está tocando el trazo': { en: 'Reading at maximum (3.3 V): the probe is not touching the trace', pt: 'Leitura no máximo (3,3 V): a ponta não está tocando o traço' },
+    'La resistencia de referencia tiene que ser mayor que cero': { en: 'The reference resistor must be greater than zero', pt: 'O resistor de referência tem de ser maior que zero' },
+    'Gráfica guardada como PNG': { en: 'Graph saved as PNG', pt: 'Gráfico salvo como PNG' },
+    'No se pudo guardar la imagen': { en: 'The image could not be saved', pt: 'Não foi possível salvar a imagem' },
+    'Montaje: resistencia de un trazo de grafito': { en: 'Setup: resistance of a graphite trace', pt: 'Montagem: resistência de um traço de grafite' },
+    'Montaje: iluminación y distancia': { en: 'Setup: illuminance and distance', pt: 'Montagem: iluminação e distância' },
+    'Montaje: campo de un imán y distancia': { en: 'Setup: field of a magnet and distance', pt: 'Montagem: campo de um ímã e distância' },
     'Con una sola línea de puntos no hay mapa 2D: se analiza en «Análisis 1D».': { en: 'A single line of points has no 2D map: it is analysed in “1D analysis”.', pt: 'Com uma única linha de pontos não há mapa 2D: analisa-se em «Análise 1D».' },
     'Medición a lo largo de una línea: se usan los puntos medidos, en orden.': { en: 'Measurement along a line: the measured points are used, in order.', pt: 'Medição ao longo de uma linha: usam-se os pontos medidos, em ordem.' },
     'No se pudo interpolar (grilla muy chica)': { en: 'Could not interpolate (grid too small)', pt: 'Não foi possível interpolar (grade muito pequena)' },
@@ -37635,6 +38894,18 @@ bluetooth.startIOPinService()</pre>
     { es: 'Medida deshecha: volvé a (%n%, %n%) cm', en: 'Measurement undone: go back to (%n%, %n%) cm', pt: 'Medida desfeita: volte a (%n%, %n%) cm' },
     { es: 'Grilla lista: %n% puntos para medir (%n% quedan bajo los electrodos)', en: 'Grid ready: %n% points to measure (%n% are under the electrodes)', pt: 'Grade pronta: %n% pontos para medir (%n% ficam sob os eletrodos)' },
     { es: 'Grilla lista: %n% puntos para medir', en: 'Grid ready: %n% points to measure', pt: 'Grade pronta: %n% pontos para medir' },
+    { es: 'Punto %n% de %n% · Llevá la punta a x = %n% cm y presioná A', en: 'Point %n% of %n% · Take the probe to x = %n% cm and press A', pt: 'Ponto %n% de %n% · Leve a ponta a x = %n% cm e pressione A' },
+    { es: 'Punto %n% de %n% · Llevá la micro:bit a x = %n% cm y presioná A', en: 'Point %n% of %n% · Take the micro:bit to x = %n% cm and press A', pt: 'Ponto %n% de %n% · Leve o micro:bit a x = %n% cm e pressione A' },
+    { es: 'Punto %n% de %n% · Llevá el sensor a x = %n% cm y presioná A', en: 'Point %n% of %n% · Take the sensor to x = %n% cm and press A', pt: 'Ponto %n% de %n% · Leve o sensor a x = %n% cm e pressione A' },
+    { es: 'Punto %n% de %n% · Llevá la punta a x = %n% cm y tocá REGISTRAR', en: 'Point %n% of %n% · Take the probe to x = %n% cm and press RECORD', pt: 'Ponto %n% de %n% · Leve a ponta a x = %n% cm e toque em REGISTRAR' },
+    { es: 'Punto %n% de %n% · Llevá la micro:bit a x = %n% cm y tocá REGISTRAR', en: 'Point %n% of %n% · Take the micro:bit to x = %n% cm and press RECORD', pt: 'Ponto %n% de %n% · Leve o micro:bit a x = %n% cm e toque em REGISTRAR' },
+    { es: 'Punto %n% de %n% · Llevá el sensor a x = %n% cm y tocá REGISTRAR', en: 'Point %n% of %n% · Take the sensor to x = %n% cm and press RECORD', pt: 'Ponto %n% de %n% · Leve o sensor a x = %n% cm e toque em REGISTRAR' },
+    { es: 'Medidos %n% de %n% · punto activo: x = %n% cm', en: 'Measured %n% of %n% · active point: x = %n% cm', pt: 'Medidos %n% de %n% · ponto ativo: x = %n% cm' },
+    { es: '%s% guardado en x = %n% cm', en: '%s% saved at x = %n% cm', pt: '%s% salvo em x = %n% cm' },
+    { es: 'Medida deshecha: volvé a x = %n% cm', en: 'Measurement undone: go back to x = %n% cm', pt: 'Medida desfeita: volte a x = %n% cm' },
+    { es: 'Línea lista: %n% puntos para medir', en: 'Line ready: %n% points to measure', pt: 'Linha pronta: %n% pontos para medir' },
+    { es: 'lux = %s% · L^%s%, con L la lectura de la micro:bit (0 a 255).', en: 'lux = %s% · L^%s%, where L is the micro:bit reading (0 to 255).', pt: 'lux = %s% · L^%s%, com L a leitura do micro:bit (0 a 255).' },
+    { es: '%n% puntos', en: '%n% points', pt: '%n% pontos' },
     { es: 'Entre los electrodos, en el agua: %s% V', en: 'Between the electrodes, in the water: %s% V', pt: 'Entre os eletrodos, na água: %s% V' },
     { es: 'Entre los electrodos hay %s% V en el agua', en: 'There are %s% V between the electrodes in the water', pt: 'Entre os eletrodos há %s% V na água' },
     { es: 'Junto al electrodo −: %s% V', en: 'Next to the − electrode: %s% V', pt: 'Junto ao eletrodo −: %s% V' },
