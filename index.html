@@ -5070,6 +5070,7 @@
                     <button id="btn-carton" style="border-left:4px solid #ffca28;" title="Piezas de laboratorio en cartón: se imprimen en A4, se pegan sobre cartón, se cortan y se encastran">CARTÓN ENCASTRABLE</button>
                     <button id="btn-guias" style="border-left:4px solid #999;" title="Guías de armado paso a paso con elementos de laboratorio y piezas del catálogo; se pueden armar con ayuda de IA" onclick="window.open('guias/', '_blank')">GUÍAS DE ARMADO</button>
                     <button id="btn-circuitos" style="border-left:4px solid #111;" title="Dibujar circuitos en esquemático y en protoboard, con catálogo de componentes y avisos para la micro:bit" onclick="window.open('circuitos/', '_blank')">CIRCUITOS</button>
+                    <button id="btn-generador" style="border-left:4px solid #ffd400;" title="Generador de funciones: seno, cuadrada, triangular, barridos, ráfagas y ondas a medida, por el jack de audio o por los pines P0, P1 y P2 de la micro:bit" onclick="window.open('generador/', '_blank')">GENERADOR DE SEÑALES</button>
                     <button id="btn-tracker" style="border-left:4px solid #00695c;">TRACKER</button>
                     <button id="btn-videomov" style="border-left:4px solid #000;">VIDEO + MOVIMIENTO</button>
                     <button id="btn-mapeo" style="border-left:4px solid #f9a825;">MAPEO</button>
@@ -50265,11 +50266,12 @@ bluetooth.startIOPinService()</pre>
 
 
 <script>
-/* Accesos directos: #guias y #circuitos abren esas herramientas en su página; #protocolo abre el protocolo de práctico */
+/* Accesos directos: #guias, #circuitos y #generador abren esas herramientas en su página; #protocolo abre el protocolo de práctico */
 (function () {
     function ir() {
         if (/^#guias$/i.test(location.hash)) location.replace('guias/');
         else if (/^#circuitos$/i.test(location.hash)) location.replace('circuitos/');
+        else if (/^#generador$/i.test(location.hash)) location.replace('generador/');
         else if (/^#protocolo$/i.test(location.hash)) { var n = 0, t = setInterval(function () { if (window.Informe && window.Informe.open) { clearInterval(t); window.Informe.open('protocolo'); } else if (++n > 80) clearInterval(t); }, 150); }
     }
     ir(); window.addEventListener('hashchange', ir);
