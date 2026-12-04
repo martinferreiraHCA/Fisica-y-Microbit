@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Generador de señales · fisicabit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root { --tenue:#555; --fondo:#ededed; --pant:#0b0e0d; --c1:#ffd400; --c2:#35c8ff; --c3:#ff6ad5; }
+* { box-sizing:border-box; }
+html, body { height:100%; margin:0; }
+body { font-family:'Montserrat', -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; font-size:12.5px; color:#000; background:var(--fondo); display:flex; flex-direction:column; overflow:hidden; }
+button, input, select, textarea { font-family:inherit; font-size:inherit; color:inherit; }
+[hidden] { display:none !important; }
+/* Botón fisicabit: blanco, borde negro, mayúsculas, hover invertido */
+.btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; background:#fff; color:#000; border:2px solid #000; border-radius:0; padding:6px 11px; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.4px; cursor:pointer; white-space:nowrap; line-height:1.2; transition:background .15s, color .15s; text-decoration:none; }
+.btn:hover { background:#000; color:#fff; }
+.btn.pri { background:#000; color:#fff; } .btn.pri:hover { background:#333; border-color:#333; }
+.btn.act { background:#000; color:#fff; }
+.btn.chico { padding:3px 7px; font-size:10px; border-width:1.5px; }
+.btn:disabled { opacity:.35; pointer-events:none; }
+.btn.ancho { width:100%; }
+.btn.gr { width:100%; padding:14px 10px; font-size:15px; letter-spacing:1.6px; }
+.btn.gr.anda { background:#fff; color:#000; } .btn.gr.anda:hover { background:#000; color:#fff; }
+.btn.gr .luz { width:10px; height:10px; border-radius:50%; background:currentColor; animation:late 1s infinite; }
+@keyframes late { 50% { opacity:.25; } }
+/* Barra superior */
+.barra { display:flex; align-items:center; gap:8px; background:#fff; border-bottom:2px solid #000; padding:7px 12px; flex:none; flex-wrap:wrap; }
+.marca { font-size:15px; white-space:nowrap; margin-right:4px; }
+.marca i { font-style:normal; display:inline-block; background:#000; color:#fff; padding:2px 8px; font-size:10px; font-weight:700; letter-spacing:.8px; text-transform:uppercase; vertical-align:2px; }
+.btn.sitio { text-transform:none; font-size:15px; font-weight:400; letter-spacing:.2px; padding:2px 10px; } .btn.sitio .lg span { font-weight:300; } .btn.sitio .lg b { font-weight:800; }
+.tabs { display:flex; } .tabs .btn + .btn { border-left:0; }
+.tabs .btn .pt { width:7px; height:7px; border-radius:50%; background:currentColor; display:none; animation:late 1s infinite; } .tabs .btn.anda .pt { display:inline-block; }
+.solo-chico { display:none; }
+#estado { flex:1 1 0; min-width:60px; text-align:right; font-size:11px; color:var(--tenue); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#estado.err { color:#c62828; font-weight:600; } #estado.ok { color:#000; font-weight:600; }
+.con-menu { position:relative; }
+.menu { position:absolute; right:0; top:100%; margin-top:4px; width:370px; max-width:92vw; max-height:74vh; overflow:auto; background:#fff; border:2px solid #000; z-index:20; box-shadow:4px 4px 0 rgba(0,0,0,.12); }
+.menu .g { font-size:9.5px; font-weight:800; letter-spacing:1.2px; text-transform:uppercase; padding:8px 10px 4px; background:#f1f1f1; border-bottom:1px solid #d4d4d4; }
+.menu button { display:block; width:100%; text-align:left; background:#fff; border:0; border-bottom:1px solid #d4d4d4; padding:7px 10px; cursor:pointer; font-size:11.5px; font-weight:700; } .menu button:last-child { border-bottom:0; } .menu button:hover { background:#000; color:#fff; } .menu small { display:block; font-weight:500; font-size:10px; opacity:.75; }
+/* Cuerpo */
+.cuerpo { flex:1; min-height:0; display:grid; grid-template-columns:minmax(0, 1fr) 316px; }
+.centro { min-width:0; min-height:0; display:flex; flex-direction:column; }
+.lado { background:#fff; border-left:2px solid #000; overflow:auto; padding:12px; }
+.zona { flex:1; min-height:0; overflow:auto; padding:12px; }
+/* Pantalla */
+.visor { flex:none; background:var(--pant); border-bottom:2px solid #000; display:flex; flex-direction:column; }
+.v-barra { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; background:#fff; border-bottom:2px solid #000; padding:6px 12px; font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:.4px; }
+.v-barra select { width:auto; padding:3px 5px; font-size:11px; font-weight:600; margin-left:5px; text-transform:none; }
+.v-barra .chk { margin:0; text-transform:none; font-weight:600; font-size:11px; letter-spacing:0; }
+.v-barra .nota { text-transform:none; font-weight:500; letter-spacing:0; margin-left:auto; }
+#pantalla { display:block; width:100%; height:clamp(210px, 33vh, 360px); }
+#lecturas { display:flex; flex-wrap:wrap; gap:3px 20px; padding:2px 14px 8px 50px; font-size:11px; font-weight:600; color:#cfd6d2; min-height:22px; }
+#lecturas b { font-weight:800; margin-right:6px; }
+/* Aviso del experimento */
+#aviso { background:#fff; border:2px solid #000; border-left-width:8px; padding:9px 12px; margin-bottom:12px; display:flex; gap:12px; align-items:flex-start; line-height:1.5; }
+#aviso b { display:block; font-size:10px; letter-spacing:1.1px; text-transform:uppercase; font-weight:800; } #aviso div { flex:1; }
+/* Tarjetas de los canales */
+#tarjetas { display:grid; grid-template-columns:repeat(auto-fit, minmax(330px, 1fr)); gap:12px; align-items:start; }
+.canal { background:#fff; border:2px solid #000; padding:10px 12px 12px; min-width:0; }
+.canal > header { display:flex; align-items:center; gap:9px; margin:-10px -12px 10px; padding:8px 12px; border-bottom:2px solid #000; }
+.canal > header > div { flex:1; min-width:0; line-height:1.25; } .canal > header b { display:block; font-size:12.5px; font-weight:800; letter-spacing:.6px; text-transform:uppercase; } .canal > header small { color:var(--tenue); font-size:10.5px; }
+.pas { background:#000; padding:3px 8px; font-size:11px; font-weight:800; letter-spacing:.6px; }
+.t0 .pas { color:var(--c1); } .t1 .pas { color:var(--c2); } .t2 .pas { color:var(--c3); } .tp .pas { color:#fff; }
+.canal.apagado > :not(header) { opacity:.42; }
+.int { position:relative; display:inline-flex; cursor:pointer; flex:none; }
+.int input { position:absolute; opacity:0; inset:0; width:100%; height:100%; margin:0; cursor:pointer; }
+.int span { display:inline-block; min-width:46px; text-align:center; border:2px solid #000; padding:4px 8px; font-size:10px; font-weight:800; letter-spacing:.8px; background:#fff; }
+.int span::after { content:'OFF'; } .int input:checked + span { background:#000; color:#fff; } .int input:checked + span::after { content:'ON'; }
+.int input:focus-visible + span { outline:2px solid #000; outline-offset:2px; }
+.formas { display:grid; grid-template-columns:repeat(auto-fill, minmax(68px, 1fr)); gap:4px; }
+.fo { display:flex; flex-direction:column; align-items:center; gap:3px; border:1.5px solid #000; background:#fff; padding:6px 2px 4px; font-size:8.5px; font-weight:700; letter-spacing:.3px; text-transform:uppercase; cursor:pointer; line-height:1.1; }
+.fo svg { width:32px; height:16px; stroke:currentColor; fill:none; stroke-width:1.7; stroke-linejoin:round; stroke-linecap:round; }
+.fo:hover { background:#e9e9e9; } .fo.act { background:#000; color:#fff; }
+.f { display:grid; grid-template-columns:92px minmax(0, 1fr); align-items:center; gap:4px 8px; margin-top:9px; }
+.f > label, .f > span.r { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.5px; }
+.fc { display:flex; align-items:center; gap:5px; flex-wrap:wrap; min-width:0; }
+.fc .u { font-weight:700; font-size:11px; min-width:14px; }
+.f .desl { grid-column:2; }
+input[type=text], select { border:1.5px solid #000; border-radius:0; background:#fff; padding:5px 6px; }
+select { max-width:100%; }
+input.num { width:76px; text-align:right; font-weight:700; font-variant-numeric:tabular-nums; }
+input.num.gr { width:138px; font-size:19px; padding:3px 7px; font-weight:800; }
+input.num.ch { width:54px; }
+input[type=range] { width:100%; accent-color:#000; margin:2px 0; height:18px; }
+.info { font-size:10.5px; color:var(--tenue); line-height:1.45; margin-top:5px; } .info.al { color:#c62828; font-weight:600; }
+.chk { display:flex; align-items:center; gap:7px; margin:9px 0 2px; font-size:11.5px; cursor:pointer; } .chk input { accent-color:#000; margin:0; }
+.seg { display:flex; flex-wrap:wrap; } .seg .btn { margin:0 -1.5px -1.5px 0; }
+.arb-l { display:flex; align-items:center; gap:10px; margin-top:8px; border:1.5px solid #000; padding:6px 8px; }
+.arb-l canvas { width:120px; height:44px; flex:none; } .arb-l div { flex:1; min-width:0; } .arb-l b { display:block; font-size:11.5px; margin-bottom:4px; }
+details.sec { border-top:1.5px solid #000; margin-top:11px; }
+details.sec > summary { list-style:none; display:flex; align-items:center; gap:8px; font-size:10px; font-weight:800; letter-spacing:1.1px; text-transform:uppercase; padding:8px 0 0; cursor:pointer; }
+details.sec > summary::-webkit-details-marker { display:none; }
+details.sec > summary::before { content:'▸'; font-size:10px; width:9px; } details.sec[open] > summary::before { content:'▾'; }
+details.sec > summary .et { margin-left:auto; background:#000; color:#fff; padding:1px 7px; font-size:9px; letter-spacing:.6px; }
+.fila-pwm { display:grid; grid-template-columns:auto 74px minmax(0, 1fr); gap:6px 10px; align-items:center; margin-top:10px; padding-top:10px; border-top:1px solid #d4d4d4; }
+.fila-pwm .pas { margin-right:8px; } .fila-pwm .info { grid-column:1 / -1; margin:0; }
+/* Panel derecho */
+.tit { font-size:10px; font-weight:800; letter-spacing:1.4px; text-transform:uppercase; border-bottom:2px solid #000; padding-bottom:4px; margin:18px 0 8px; display:flex; justify-content:space-between; align-items:baseline; }
+.tit:first-child { margin-top:0; } .tit span { font-weight:600; letter-spacing:.2px; text-transform:none; color:var(--tenue); }
+.nota { font-size:11px; color:var(--tenue); line-height:1.45; } .nota b { color:#000; }
+.lado p { margin:6px 0; }
+.med { display:grid; grid-template-columns:30px 1fr 58px; gap:8px; align-items:center; margin-top:6px; font-size:10.5px; font-weight:700; }
+.med output { text-align:right; font-variant-numeric:tabular-nums; }
+.m-barra { position:relative; height:13px; border:1.5px solid #000; background:#fff; }
+.m-barra i { position:absolute; left:0; top:0; bottom:0; width:0; background:#000; } .m-barra b { position:absolute; top:-3px; bottom:-3px; width:2px; background:#000; left:0; }
+.m-barra.clip { border-color:#c62828; } .m-barra.clip i, .m-barra.clip b { background:#c62828; }
+#recorte { display:none; margin-top:7px; border:2px solid #c62828; color:#c62828; padding:5px 8px; font-size:10.5px; font-weight:700; line-height:1.4; } #recorte.si { display:block; }
+.grupo { display:flex; flex-wrap:wrap; gap:5px; margin-top:8px; } .grupo .btn { flex:1 1 auto; }
+.dato { display:grid; grid-template-columns:1fr auto; gap:2px 8px; font-size:11px; margin-top:6px; } .dato span { color:var(--tenue); } .dato b { text-align:right; font-variant-numeric:tabular-nums; }
+.rc-svg { display:block; width:100%; max-width:280px; margin:8px auto 2px; }
+.pasos { margin:6px 0; padding-left:18px; line-height:1.5; font-size:11.5px; } .pasos li { margin:3px 0; }
+/* Cuadros */
+.modal { position:fixed; inset:0; background:rgba(0,0,0,.45); display:none; align-items:center; justify-content:center; z-index:50; } .modal.abierto { display:flex; }
+.caja { background:#fff; border:2px solid #000; width:min(520px, 94vw); max-height:92vh; display:flex; flex-direction:column; }
+.caja.ancha { width:min(780px, 96vw); }
+.caja-cab { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:9px 12px; border-bottom:2px solid #000; font-weight:800; letter-spacing:1px; text-transform:uppercase; font-size:11.5px; }
+.caja-cuerpo { padding:12px 16px 16px; overflow:auto; }
+.pie-caja { display:flex; justify-content:flex-end; gap:8px; margin-top:16px; flex-wrap:wrap; }
+.ayuda h3 { font-size:10.5px; font-weight:800; letter-spacing:1.2px; text-transform:uppercase; border-bottom:2px solid #000; padding-bottom:3px; margin:18px 0 7px; } .ayuda h3:first-child { margin-top:0; }
+.ayuda p, .ayuda li { line-height:1.55; font-size:12px; } .ayuda p { margin:6px 0; } .ayuda ul, .ayuda ol { margin:6px 0; padding-left:18px; } .ayuda a { color:#000; }
+.ayuda table { width:100%; border-collapse:collapse; font-size:11.5px; margin:8px 0; } .ayuda th, .ayuda td { border:1.5px solid #000; padding:4px 7px; text-align:left; vertical-align:top; } .ayuda th { background:#000; color:#fff; font-size:10px; letter-spacing:.6px; text-transform:uppercase; }
+.ayuda kbd { border:1.5px solid #000; padding:0 5px; font:700 10.5px/1.5 inherit; }
+.ayuda .dib { display:flex; gap:16px; flex-wrap:wrap; align-items:center; } .ayuda .dib svg { flex:none; width:250px; max-width:100%; } .ayuda .dib div { flex:1 1 220px; }
+.cuid { border:2px solid #000; border-left-width:8px; padding:7px 10px; margin:10px 0; font-size:11.5px; line-height:1.5; }
+/* Editor de ondas */
+#arb-vista { display:block; width:100%; height:120px; border:1.5px solid #000; }
+.arb-tabs { margin:12px 0 10px; }
+.pre-g { display:grid; grid-template-columns:repeat(auto-fill, minmax(158px, 1fr)); gap:6px; }
+.pre { display:flex; flex-direction:column; gap:3px; border:1.5px solid #000; background:#fff; padding:6px; cursor:pointer; text-align:left; font-size:11px; font-weight:700; }
+.pre canvas { width:100%; height:42px; display:block; pointer-events:none; } .pre small { font-weight:500; font-size:9.5px; color:var(--tenue); line-height:1.3; }
+.pre:hover { background:#f1f1f1; } .pre.act { outline:3px solid #000; outline-offset:-1px; }
+#arb-barras, #arb-dibujo { display:block; width:100%; border:1.5px solid #000; touch-action:none; cursor:crosshair; }
+#arb-barras { height:150px; } #arb-dibujo { height:220px; }
+.fases { display:grid; grid-template-columns:repeat(16, 1fr); gap:2px; margin-top:4px; } .fases input { width:100%; padding:3px 1px; text-align:center; font-size:10px; border-width:1px; min-width:0; }
+.fases-r { font-size:9.5px; font-weight:700; text-transform:uppercase; letter-spacing:.5px; margin-top:8px; }
+#arb-formula { width:100%; font-family:Consolas, 'Courier New', monospace; font-size:14px; padding:8px; }
+#arb-error { min-height:16px; margin-top:4px; font-size:11px; color:#c62828; font-weight:600; }
+.ej { display:flex; flex-wrap:wrap; gap:4px; margin-top:6px; } .ej .btn { text-transform:none; font-family:Consolas, 'Courier New', monospace; letter-spacing:0; font-weight:600; }
+/* Grabado */
+.prog-b { height:14px; border:2px solid #000; margin-top:10px; } .prog-b i { display:block; height:100%; width:0; background:#000; transition:width .2s; }
+.prog-b.sin i { width:30%; animation:corre 1.1s infinite ease-in-out; } @keyframes corre { 0% { margin-left:-30%; } 100% { margin-left:100%; } }
+#prog-estado { margin-top:10px; line-height:1.5; min-height:38px; }
+/* Frente del instrumento (frente.js) */
+.mandos-sel { display:flex; align-items:center; gap:10px; margin:0 0 10px; font-size:10px; font-weight:800; letter-spacing:.9px; text-transform:uppercase; }
+#tarjetas.frente { display:block; }
+#frente { background:#fff; border:2px solid #000; max-width:1180px; }
+.fp-cab { display:flex; align-items:baseline; gap:12px; background:#000; color:#fff; padding:7px 12px; }
+.fp-cab b { font-size:15px; font-weight:300; letter-spacing:.3px; } .fp-cab b i { font-style:normal; font-weight:800; }
+.fp-cab span { font-size:10px; font-weight:700; letter-spacing:1px; text-transform:uppercase; color:#cfcfcf; }
+.fp-cuerpo { display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:14px 22px; padding:12px; background:#e3e3e3; }
+.fp-izq, .fp-der { min-width:0; display:flex; flex-direction:column; gap:12px; } .fp-der { max-width:400px; }
+.fp-lcd { background:var(--pant); color:#dfe7e3; border:2px solid #000; padding:8px 10px 0; font-variant-numeric:tabular-nums; min-height:226px; display:flex; flex-direction:column; --col:var(--c1); }
+.fp-lcd.t1 { --col:var(--c2); } .fp-lcd.t2 { --col:var(--c3); }
+.fp-tabs { display:flex; gap:6px; align-items:stretch; font-size:10px; }
+.fp-tab { flex:1; min-width:0; border:1px solid #39413e; padding:3px 6px; display:flex; gap:6px; align-items:baseline; white-space:nowrap; overflow:hidden; color:#8d9591; }
+.fp-tab b { font-weight:800; } .fp-tab em { font-style:normal; font-weight:800; font-size:9px; } .fp-tab span { overflow:hidden; text-overflow:ellipsis; }
+.fp-tab.t0 b { color:var(--c1); } .fp-tab.t1 b { color:var(--c2); } .fp-tab.t2 b { color:var(--c3); }
+.fp-tab.on em { color:#4be37a; } .fp-tab.sel { border-color:var(--col); color:#fff; background:#161c1a; }
+.fp-run { align-self:center; font-size:9px; font-weight:800; letter-spacing:.8px; color:#ff5a4d; white-space:nowrap; padding-left:4px; } .fp-run.anda { color:#4be37a; }
+.fp-medio { display:flex; gap:12px; flex:1; padding:8px 0 4px; min-height:0; }
+.fp-onda { flex:none; width:140px; display:flex; flex-direction:column; gap:3px; }
+.fp-onda svg { width:100%; height:auto; border:1px solid #2a302e; background:#0f1413; } .fp-onda line { stroke:#2f3734; stroke-width:1; } .fp-onda polyline { fill:none; stroke:var(--col); stroke-width:1.6; stroke-linejoin:round; }
+.fp-onda span { font-size:13px; font-weight:800; color:var(--col); } .fp-onda small { font-size:9px; letter-spacing:.9px; text-transform:uppercase; color:#8d9591; font-weight:700; }
+.fp-pars { flex:1; min-width:0; display:flex; flex-direction:column; gap:1px; }
+.fp-par { display:grid; grid-template-columns:92px 1fr 44px; align-items:baseline; gap:6px; padding:2px 6px; border-left:3px solid transparent; }
+.fp-par span { font-size:10px; font-weight:700; letter-spacing:.6px; text-transform:uppercase; color:#8d9591; }
+.fp-par b { font-size:15px; font-weight:700; text-align:right; white-space:nowrap; } .fp-par em { font-style:normal; font-size:11px; font-weight:700; color:#aeb7b2; }
+.fp-par.act { background:#161c1a; border-left-color:var(--col); } .fp-par.act span { color:#fff; } .fp-par.act b { font-size:24px; font-weight:800; color:var(--col); line-height:1.1; } .fp-par.act em { color:var(--col); font-size:13px; }
+.fp-par u { text-decoration:none; background:var(--col); color:#000; padding:0 1px; } .fp-par i { font-style:normal; opacity:.35; } .fp-par s { display:inline-block; width:.22em; text-decoration:none; }
+.fp-cur { display:inline-block; width:2px; height:.9em; background:var(--col); margin-left:2px; animation:fp-parp 1s steps(1) infinite; vertical-align:-1px; }
+@keyframes fp-parp { 50% { opacity:0; } }
+.fp-est { min-height:18px; display:flex; flex-wrap:wrap; gap:2px 12px; font-size:9.5px; font-weight:700; letter-spacing:.5px; color:#aeb7b2; padding:2px 0 5px; } .fp-est .av { color:#ffb347; } .fp-est .tenue { color:#6b7470; font-weight:600; }
+.fp-rot { display:grid; grid-template-columns:repeat(6, 1fr); gap:4px; margin:0 -10px; padding:0 10px; border-top:1px solid #2a302e; }
+.fp-rot span { text-align:center; font-size:9.5px; font-weight:800; letter-spacing:.3px; text-transform:uppercase; padding:4px 1px 5px; color:#cfd6d2; min-height:32px; line-height:1.15; overflow:hidden; }
+.fp-rot span small { display:block; font-size:8.5px; font-weight:600; text-transform:none; letter-spacing:0; color:#8d9591; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.fp-rot span.act { background:var(--col); color:#000; } .fp-rot span.un { text-transform:none; font-size:12px; color:#fff; }   /* mHz no es MHz */
+.fp-soft { display:grid; grid-template-columns:repeat(6, 1fr); gap:4px; padding:0 12px; margin-top:-8px; }
+.fp-t { font-family:inherit; font-size:10px; font-weight:800; letter-spacing:.5px; text-transform:uppercase; background:#fff; color:#000; border:1.5px solid #000; padding:0 4px; min-height:30px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:5px; box-shadow:0 2px 0 #000; }
+.fp-t:hover { background:#f0f0f0; } .fp-t:active { transform:translateY(2px); box-shadow:none; } .fp-t:disabled { opacity:.35; cursor:default; box-shadow:none; transform:none; }
+.fp-t.act { background:#000; color:#fff; }
+.fp-soft .fp-t { min-height:20px; background:#c9c9c9; }
+.fp-t.led i { width:8px; height:8px; border-radius:50%; background:#b9b9b9; border:1px solid #000; flex:none; } .fp-t.led.luz i { background:#19c37d; box-shadow:0 0 5px #19c37d; }
+.fp-g { min-width:0; } .fp-gt { font-size:9px; font-weight:800; letter-spacing:1.2px; text-transform:uppercase; margin-bottom:5px; color:#333; }
+.fp-fila { display:flex; gap:14px 20px; flex-wrap:wrap; align-items:flex-start; }
+.fp-formas { display:grid; grid-template-columns:repeat(4, 66px); gap:5px; }
+.fp-t.fo { flex-direction:column; gap:2px; min-height:42px; font-size:8.5px; } .fp-t.fo svg { width:30px; height:15px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linejoin:round; stroke-linecap:round; }
+.fp-func { display:grid; gap:5px; } .fp-func .fp-t { min-width:98px; justify-content:flex-start; padding-left:9px; }
+.fp-num { display:grid; grid-template-columns:repeat(3, 50px); gap:5px; } .fp-num .fp-t { font-size:14px; min-height:34px; } .fp-num .fp-t.ok { background:#000; color:#fff; }
+.fp-per { display:flex; flex-direction:column; align-items:center; gap:9px; padding-top:2px; }
+.fp-rueda { width:88px; height:88px; border-radius:50%; border:2px solid #000; background:radial-gradient(circle at 35% 30%, #fff, #c4c4c4 72%); position:relative; cursor:grab; touch-action:none; box-shadow:0 3px 0 #000; }
+.fp-rueda::after { content:''; position:absolute; left:50%; top:8px; width:10px; height:10px; margin-left:-5px; border-radius:50%; background:#000; }
+.fp-rueda:focus-visible { outline:3px solid #000; outline-offset:3px; }
+.fp-fl { display:flex; gap:5px; } .fp-fl .fp-t { width:41px; }
+.fp-canales { display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; }
+.fp-can { display:flex; gap:5px; align-items:center; padding:4px 6px 3px; border:1.5px solid #000; background:#fff; border-bottom-width:5px; }
+.fp-can.t0 { border-bottom-color:var(--c1); } .fp-can.t1 { border-bottom-color:var(--c2); } .fp-can.t2 { border-bottom-color:var(--c3); }
+.fp-can .fp-t { min-width:46px; box-shadow:none; }
+.fp-t.marcha { min-height:40px; padding:0 16px; font-size:12px; margin-left:auto; background:#000; color:#fff; } .fp-t.marcha.luz { background:#c62828; } .fp-t.marcha:hover { background:#222; } .fp-t.marcha.luz:hover { background:#a31f1f; }
+@media (max-width:900px) {
+  .fp-cuerpo { grid-template-columns:1fr; } .fp-der { max-width:none; } .fp-medio { flex-direction:column; } .fp-onda { width:100%; flex-direction:row; align-items:center; gap:10px; } .fp-onda svg { width:120px; }
+  .fp-formas { grid-template-columns:repeat(4, 1fr); } .fp-fila > .fp-g:first-child { flex:1; } .fp-par.act b { font-size:20px; } .fp-par { grid-template-columns:84px 1fr 40px; }
+  body { overflow:auto; display:block; height:auto; } html { height:auto; }
+  .barra { position:sticky; top:0; z-index:30; } .solo-chico { display:inline-flex; } #b-marcha { display:none; }
+  .cuerpo { display:block; } .zona { overflow:visible; } .lado { border-left:0; border-top:2px solid #000; }
+  #tarjetas { grid-template-columns:1fr; } #lecturas { padding-left:14px; }
+}
+</style>
+</head>
+<body>
+<div class="barra">
+  <a class="btn sitio" href="../" title="Volver al inicio de fisicabit.com"><span>←</span><span class="lg"><span>fisica</span><b>bit</b></span></a>
+  <div class="marca"><i>Generador de señales</i></div>
+  <div class="tabs" id="salidas" title="Por dónde sale la señal">
+    <button class="btn" data-s="salida" data-v="audio" data-r><i class="pt"></i>Jack de audio</button>
+    <button class="btn" data-s="salida" data-v="mb" data-r><i class="pt"></i>micro:bit</button>
+  </div>
+  <button class="btn pri solo-chico" id="b-marcha2" data-a="marcha">► Iniciar</button>
+  <div id="estado"></div>
+  <div class="con-menu">
+    <button class="btn" data-a="menu" title="Configuraciones listas para usar">Experimentos ▾</button>
+    <div class="menu" id="menu-exp" hidden></div>
+  </div>
+  <button class="btn" data-a="abrir" title="Abrir una configuración guardada">Abrir</button>
+  <button class="btn" data-a="guardar" title="Guardar esta configuración en un archivo">Guardar</button>
+  <button class="btn" data-a="wav" id="b-wav" title="Exportar la señal de audio a un archivo WAV">WAV</button>
+  <a class="btn" href="../osciloscopio/" title="Osciloscopio con la micro:bit: para ver la señal que sale">Osciloscopio</a>
+  <button class="btn" data-a="ayuda">Ayuda</button>
+</div>
+
+<div class="cuerpo">
+  <div class="centro">
+    <div class="visor">
+      <div class="v-barra">
+        <div class="tabs" title="Qué muestra la pantalla">
+          <button class="btn chico" data-s="vista.modo" data-v="yt" data-r>Tiempo</button>
+          <button class="btn chico" data-s="vista.modo" data-v="xy" data-r>X-Y</button>
+          <button class="btn chico" data-s="vista.modo" data-v="fft" data-r>Espectro</button>
+        </div>
+        <label id="v-base">Base de tiempo<select data-b="vista.base" data-t="s" data-num id="sel-base"></select></label>
+        <label id="v-span">Hasta<select data-b="vista.span" data-t="s" data-num id="sel-span"></select></label>
+        <div class="tabs" id="v-db">
+          <button class="btn chico" data-s="vista.db" data-v="false" data-bool>Lineal</button>
+          <button class="btn chico" data-s="vista.db" data-v="true" data-bool>dB</button>
+        </div>
+        <label class="chk" id="v-rc" title="Muestra la señal como queda después de la resistencia y el capacitor del panel de la derecha"><input type="checkbox" data-b="vista.rc" data-t="c"> Ver después del filtro RC</label>
+        <span class="nota" id="v-nota">Vista previa calculada</span>
+      </div>
+      <canvas id="pantalla"></canvas>
+      <div id="lecturas"></div>
+    </div>
+    <div class="zona">
+      <div id="aviso" hidden><div><b id="aviso-t"></b><span id="aviso-x"></span></div><button class="btn chico" data-a="cerrar-aviso" title="Cerrar">✕</button></div>
+      <div class="mandos-sel"><span>Mandos</span><div class="seg" title="Dos maneras de manejar el mismo generador">
+        <button class="btn chico" data-s="mandos" data-v="frente" data-r>Frente de instrumento</button>
+        <button class="btn chico" data-s="mandos" data-v="tarjetas" data-r>Tarjetas</button>
+      </div></div>
+      <div id="tarjetas"></div>
+    </div>
+  </div>
+  <aside class="lado" id="panel"></aside>
+</div>
+
+<!-- Editor de ondas arbitrarias -->
+<div class="modal" id="m-arb">
+  <div class="caja ancha">
+    <div class="caja-cab"><span id="arb-tit">Onda arbitraria</span><button class="btn chico" data-a="cerrar">✕</button></div>
+    <div class="caja-cuerpo">
+      <canvas id="arb-vista"></canvas>
+      <div class="tabs arb-tabs">
+        <button class="btn chico" data-a="arb-tipo:pre">Formas hechas</button>
+        <button class="btn chico" data-a="arb-tipo:harm">Armónicos</button>
+        <button class="btn chico" data-a="arb-tipo:pts">Dibujar</button>
+        <button class="btn chico" data-a="arb-tipo:formula">Fórmula</button>
+      </div>
+      <div id="arb-cuerpo"></div>
+      <div class="pie-caja">
+        <span class="nota" id="arb-nota" style="margin-right:auto; align-self:center;"></span>
+        <button class="btn" data-a="arb-deshacer">Deshacer cambios</button>
+        <button class="btn pri" data-a="cerrar">Listo</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Exportar WAV -->
+<div class="modal" id="m-wav">
+  <div class="caja">
+    <div class="caja-cab"><span>Exportar a WAV</span><button class="btn chico" data-a="cerrar">✕</button></div>
+    <div class="caja-cuerpo">
+      <p class="nota">Guarda la señal de los dos canales de audio en un archivo de sonido (16 bits, estéreo), para reproducirla desde un celular o un reproductor sin tener la página abierta.</p>
+      <div class="f"><label for="wav-seg">Duración</label><div class="fc"><input type="text" class="num" id="wav-seg" value="10" inputmode="decimal"><span class="u">s</span></div></div>
+      <div class="f"><label for="wav-sr">Muestreo</label><div class="fc"><select id="wav-sr"><option value="44100">44 100 Hz (CD)</option><option value="48000" selected>48 000 Hz</option><option value="96000">96 000 Hz</option></select></div></div>
+      <p class="info" id="wav-info"></p>
+      <div class="pie-caja"><button class="btn" data-a="cerrar">Cancelar</button><button class="btn pri" data-a="wav-bajar">Descargar WAV</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- Programa de la micro:bit -->
+<div class="modal" id="m-prog">
+  <div class="caja">
+    <div class="caja-cab"><span>Programa de la micro:bit</span><button class="btn chico" data-a="cerrar">✕</button></div>
+    <div class="caja-cuerpo">
+      <p class="nota">Para que la micro:bit genere señales hay que grabarle, <b>una sola vez</b>, el programa del generador. Después se maneja desde esta página.</p>
+      <div class="f"><span class="r">Conexión</span><div class="fc"><div class="seg">
+        <button class="btn chico" data-s="mb.variante" data-v="usb">Por cable USB</button>
+        <button class="btn chico" data-s="mb.variante" data-v="bt">Por Bluetooth</button>
+      </div></div></div>
+      <p class="info" id="prog-var"></p>
+      <div class="grupo">
+        <button class="btn pri" data-a="prog-usb" id="b-prog-usb">Grabar por USB</button>
+        <a class="btn" id="b-prog-hex" download>Descargar .hex</a>
+        <button class="btn" data-a="prog-mk">Abrir en MakeCode</button>
+      </div>
+      <div class="prog-b" id="prog-barra" hidden><i></i></div>
+      <div id="prog-estado" class="nota"></div>
+      <p class="info">Si descargás el .hex, arrastralo al disco <b>MICROBIT</b> que aparece al conectar la placa. «Abrir en MakeCode» muestra el código para verlo o cambiarlo.</p>
+    </div>
+  </div>
+</div>
+
+<!-- Ayuda -->
+<div class="modal" id="m-ayuda">
+  <div class="caja ancha">
+    <div class="caja-cab"><span>Generador de señales · ayuda</span><button class="btn chico" data-a="cerrar">✕</button></div>
+    <div class="caja-cuerpo ayuda">
+      <h3>Qué es</h3>
+      <p>Un generador de funciones: entrega una tensión que cambia en el tiempo con la forma, la frecuencia y la amplitud que elijas. Sirve para alimentar parlantes, circuitos RC y RLC, cuerdas y tubos resonantes, o como señal de prueba para medir con FisicaBit. La señal puede salir por dos lugares:</p>
+      <table>
+        <tr><th></th><th>Jack de audio</th><th>micro:bit</th></tr>
+        <tr><td><b>Canales</b></td><td>2 (izquierdo y derecho)</td><td>3 (P0, P1 y P2)</td></tr>
+        <tr><td><b>Frecuencia</b></td><td>de unos 10 Hz a 20 kHz</td><td>0,001 Hz a 2 kHz (formas de onda) · 4 Hz a 50 kHz (PWM directo)</td></tr>
+        <tr><td><b>Tensión</b></td><td>alterna, alrededor de 1 a 3 V pico a pico según el equipo</td><td>entre 0 y 3,3 V</td></tr>
+        <tr><td><b>Continua</b></td><td>no pasa (la salida bloquea la continua)</td><td>sí: sirve para tensiones fijas y rampas lentas</td></tr>
+        <tr><td><b>Calidad</b></td><td>muy buena: la da la placa de sonido</td><td>PWM más un filtro RC</td></tr>
+      </table>
+
+      <h3>Jack de audio</h3>
+      <div class="dib">
+        <svg viewBox="0 0 250 92" aria-label="Ficha de audio de 3,5 mm">
+          <g fill="#fff" stroke="#000" stroke-width="2">
+            <path d="M14 38 H40 L46 32 H58 V60 H46 L40 54 H14 Q6 46 14 38 Z"/>
+            <rect x="62" y="32" width="26" height="28"/>
+            <rect x="92" y="32" width="46" height="28"/>
+            <rect x="138" y="24" width="98" height="44"/>
+          </g>
+          <g font-family="Montserrat, Arial" font-size="9" font-weight="700" text-anchor="middle">
+            <text x="32" y="20">PUNTA</text><text x="32" y="80">CH1 · izq.</text>
+            <text x="75" y="20">ANILLO</text><text x="75" y="80">CH2 · der.</text>
+            <text x="115" y="20">CUERPO</text><text x="115" y="80">masa (GND)</text>
+          </g>
+        </svg>
+        <div>
+          <p>Usá un cable con ficha de 3,5 mm (el de los auriculares). La <b>punta</b> lleva el canal 1, el <b>anillo</b> el canal 2 y el <b>cuerpo</b> es la masa común.</p>
+          <p>La tensión máxima depende del equipo y del volumen del sistema: para tener la mayor, subí el volumen al máximo y desactivá ecualizadores y «mejoras de sonido».</p>
+        </div>
+      </div>
+      <ul>
+        <li>Es una salida para auriculares: entrega poca corriente. Para mover un parlante grande, un vibrador o una bobina hace falta un amplificador.</li>
+        <li>La señal es alterna: va de positiva a negativa. Una entrada de la micro:bit solo acepta de 0 a 3,3 V, así que no la conectes directo.</li>
+        <li>Por debajo de unos 10 Hz la placa de sonido atenúa la señal. Para frecuencias muy bajas o tensiones continuas usá la micro:bit.</li>
+      </ul>
+      <div class="cuid"><b>Cuidá los oídos.</b> Si vas a escuchar con auriculares, empezá con el volumen bajo: un tono puro fuerte molesta y puede dañar.</div>
+
+      <h3>micro:bit</h3>
+      <ul>
+        <li><b>Grabá el programa</b> una sola vez (panel de la derecha → «Grabar programa»). Después tocá «Conectar».</li>
+        <li>Las salidas son <b>P0, P1 y P2</b>; la masa es <b>GND</b>. Cada pin entrega pocos miliampere: un LED con su resistencia sí; un parlante o un motor necesitan un transistor o un amplificador.</li>
+        <li>La micro:bit no tiene salida analógica verdadera: usa <b>PWM</b>, una onda cuadrada muy rápida a la que le cambia el ancho. Con una resistencia y un capacitor (<b>filtro RC</b>) queda una tensión suave que sigue la forma elegida. El panel de la derecha calcula el filtro.</li>
+        <li><b>Formas de onda</b>: cada pin con su forma, frecuencia, amplitud y fase. <b>PWM directo</b>: una cuadrada exacta hecha por el temporizador de la placa, hasta 50 kHz, con la misma frecuencia en los tres pines.</li>
+        <li>El <b>botón A</b> de la placa inicia y detiene la señal. Con «Programa autónomo» la placa arranca sola con la configuración elegida, sin la computadora.</li>
+      </ul>
+      <div class="dib">
+        <div id="ay-rc"></div>
+        <div><p>Elegí R y C para que la frecuencia de corte quede bien por encima de la señal (así no la achica) y bien por debajo de la portadora (así la borra). Un buen comienzo: 1 kΩ y 1 µF para señales de hasta unos 30 Hz; 1 kΩ y 100 nF hasta unos 300 Hz.</p></div>
+      </div>
+
+      <h3>El frente del instrumento</h3>
+      <p>Arriba de los mandos se elige cómo manejar el generador: con el <b>frente de instrumento</b>, que funciona como un generador de funciones de laboratorio, o con las <b>tarjetas</b>, que muestran todos los controles juntos. Las dos maneras cambian lo mismo.</p>
+      <ol>
+        <li>Elegí el <b>canal</b> (CH1, CH2 o P0, P1, P2) y la <b>forma de onda</b>.</li>
+        <li>Elegí el <b>parámetro</b> con las teclas que están debajo de la pantalla: toman el nombre que la pantalla muestra encima.</li>
+        <li>Escribí el valor con el <b>teclado</b> y confirmalo con la tecla de la <b>unidad</b> (Hz, kHz, Vpp…), que aparece debajo de la pantalla. O girá la <b>perilla</b>: cambia la cifra marcada por el cursor, y <kbd>◄</kbd> <kbd>►</kbd> mueven el cursor.</li>
+        <li><b>Mod</b>, <b>Barrido</b> y <b>Ráfaga</b> se encienden con su tecla (tienen luz) y muestran sus propios parámetros; «Volver» regresa a los principales.</li>
+        <li>La tecla <b>Salida</b> de cada canal lo enciende o lo apaga, e <b>Iniciar</b> pone en marcha el generador.</li>
+      </ol>
+      <p>También vale el teclado de la computadora: números, coma, <kbd>Intro</kbd>, <kbd>Retroceso</kbd>, <kbd>↑</kbd> <kbd>↓</kbd> para la perilla y <kbd>←</kbd> <kbd>→</kbd> para el cursor.</p>
+
+      <h3>Controles</h3>
+      <ul>
+        <li><b>Frecuencia</b>: escribí el valor (vale «1k», «2,5k» o «100m») o usá los botones ÷10, ÷2, ×2, ×10. Con el cursor dentro de un número, <kbd>↑</kbd> y <kbd>↓</kbd> cambian la cifra que está a la izquierda del cursor.</li>
+        <li><b>Fase</b>: adelanta la onda de un canal respecto del otro. «Sincronizar fases» hace que todos arranquen juntos.</li>
+        <li><b>Ciclo de trabajo</b> (cuadrada): qué parte del período está en alto. <b>Simetría</b> (triangular): qué parte del período sube.</li>
+        <li><b>Modulación</b>: AM cambia la amplitud, FM la frecuencia y PM la fase, al ritmo de una segunda onda.</li>
+        <li><b>Barrido</b>: la frecuencia recorre sola un intervalo, para buscar resonancias. «Fijar» detiene el barrido en la frecuencia de ese momento.</li>
+        <li><b>Ráfaga</b>: unos pocos ciclos y silencio, para medir tiempos de viaje (eco, velocidad del sonido).</li>
+        <li><b>Enganchar al canal 1</b>: el canal 2 hace exactamente N ciclos por cada M del canal 1 (figuras de Lissajous que no se mueven).</li>
+        <li><b>Onda arbitraria</b>: una forma hecha, una suma de armónicos, un dibujo a mano o una fórmula.</li>
+      </ul>
+
+      <h3>La pantalla</h3>
+      <p>Muestra la señal <b>calculada</b>: lo que el generador produce, no una medición. «Tiempo» la dibuja como un osciloscopio, «X-Y» un canal contra el otro y «Espectro» qué frecuencias la forman y con qué amplitud.</p>
+
+      <h3>Calibrar en volts</h3>
+      <p>El navegador no sabe cuántos volts entrega la placa de sonido. Si medís una vez con un multímetro en alterna, la página pasa a mostrar todo en volts. La calibración vale mientras no cambies el volumen del sistema ni de equipo.</p>
+
+      <h3>Atajos</h3>
+      <p><kbd>Espacio</kbd> inicia y detiene · <kbd>↑</kbd> <kbd>↓</kbd> dentro de un número lo cambian · <kbd>Esc</kbd> cierra los cuadros.</p>
+
+      <h3>Ver la señal</h3>
+      <p>El <a href="../osciloscopio/"><b>osciloscopio</b></a> del sitio usa la misma micro:bit (con el programa por USB) para medir de verdad lo que sale: tres canales, disparo, medidas, cursores y espectro.</p>
+
+      <h3>En qué se basa</h3>
+      <p>Se apoya en instrumentos de código abierto: el generador en el navegador sobre Web Audio de <b>WebAudio-Signal-Generator</b> (cho45), el modelo de laboratorio escolar de <b>ExpEYES / SEELab</b> y <b>PSLab</b> (generador de onda, cuadrada por temporizador y tensiones programables junto a un osciloscopio), el manejo por canal de <b>Scopy</b>, y la técnica de los generadores DDS abiertos (acumulador de fase, tabla de onda y PWM con filtro RC). La placa se graba con la librería abierta de la Micro:bit Educational Foundation y su programa se compila con MakeCode. De los proyectos con licencia GPL se tomó la manera de usarlos, no su código. El detalle está en el archivo README de la carpeta del generador.</p>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="archivo" accept=".json,application/json" hidden>
+<script src="dsp.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
