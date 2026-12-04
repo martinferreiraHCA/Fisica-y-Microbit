@@ -1,11 +1,11 @@
-/* Generador de señales · fisicabit
+/* Generador de señales y osciloscopio · fisicabit
    Enlace con la micro:bit que tiene grabado `programa-microbit.ts`.
 
    La página manda órdenes de texto, una por línea, por USB (Web Serial) o por
    Bluetooth (servicio UART). La placa contesta cada una con K (hecho) o E (no
    la entendió). Las órdenes:
 
-     ?                                  → GEN,versión,placa(1|2),portadora µs,marcha,modo
+     ?                                  → GEN,versión,placa(1|2),portadora µs,marcha,modo,osciloscopio(0|1)
      C,pin,forma,mHz,amp,nivel,fase,ancho   una salida completa
      F,pin,mHz                          solo la frecuencia (sin rearmar la onda)
      A,pin,pos,hex                      16 puntos de la onda arbitraria (64 en total)
@@ -15,10 +15,18 @@
      W,µs                               período de la portadora PWM
      R,0|1                              detener / iniciar
      Y                                  poner en fase las tres salidas
-     → T,n                              la placa avisa cuántas veces por segundo actualiza */
+     → T,n                              la placa avisa cuántas veces por segundo actualiza
+
+   Osciloscopio (solo en la variante USB del programa; las usa ../osciloscopio/):
+     E,máscara                          pines que pasan a ser entradas (bit 0 = P0 … bit 2 = P2)
+     O,id,n,bytes,dt µs,modo,pin,nivel,flanco,pre,espera ms    una captura de n muestras por entrada
+                                        (modo 0 sin disparo · 1 automático · 2 normal)
+     → o,id,n,máscara,bytes,µs,intervalos,pre,disparó,µs por lectura   d,hex …   z,id
+     S,dt µs                            registro continuo (0 lo detiene)  → :hex por muestra · U,cuenta,ms
+     X                                  cancela la captura o el registro */
 
 export const UART_SERVICIO = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
-export const VERSION_PROGRAMA = 1;
+export const VERSION_PROGRAMA = 2;
 export const LIM = { fMin: 0.001, fMax: 2000, pwmMin: 4, pwmMax: 50000 };
 export const FORMAS_MB = { sine: 1, square: 2, triangle: 3, sawup: 3, sawdown: 3, white: 4, dc: 5, arb: 6 };
 
@@ -82,8 +90,11 @@ export function portadoraDe(mb, placa) {
 }
 
 // Lista ordenada [clave, orden] con toda la configuración. tablas[i]: onda arbitraria de la salida i.
-export function ordenesConfig(mb, tablas, marcha, placa) {
+// conOsc: el programa de la placa también es osciloscopio (variante USB) y entiende la orden E.
+export function ordenesConfig(mb, tablas, marcha, placa, conOsc) {
   const out = [], vcc = lim(+mb.vcc || 3.3, 1.8, 3.6);
+  // Qué pines son entradas del osciloscopio: el generador pide los tres como salidas
+  if (conOsc) out.push(['E', 'E,' + ((mb.entradas | 0) & 7)]);
   out.push(['W', 'W,' + portadoraDe(mb, placa)]);
   for (let i = 0; i < 3; i++) {
     const c = mb.ch[i];
@@ -100,7 +111,11 @@ export function ordenesConfig(mb, tablas, marcha, placa) {
 // Variante del programa: con o sin Bluetooth y con órdenes de arranque (programa autónomo)
 export function variantePrograma(src, opc) {
   opc = opc || {};
+  let fuera = false;        // entre «//SIN-BT (» y «//SIN-BT )» va lo que la variante Bluetooth no lleva (el osciloscopio)
   return src.split('\n').map(l => {
+    if (/^\s*\/\/SIN-BT \(\s*$/.test(l)) { fuera = !!opc.bt; return null; }
+    if (/^\s*\/\/SIN-BT \)\s*$/.test(l)) { fuera = false; return null; }
+    if (fuera) return null;
     const m = /^(\s*)\/\/BT (.*)$/.exec(l);
     if (m) return opc.bt ? m[1] + m[2] : null;
     if (/^\s*\/\/INICIO\s*$/.test(l)) return opc.inicio && opc.inicio.length ? opc.inicio.map(o => 'orden(' + JSON.stringify(o) + ', false)').join('\n') : null;
@@ -214,7 +229,7 @@ export class Placa {
     }
     if (!r) { await this.desconectar(); const e = new Error('SIN_PROGRAMA'); e.code = 'SIN_PROGRAMA'; throw e; }
     const p = r.split(',');
-    this.info = { version: +p[1], placa: +p[2] === 1 ? 1 : 2, portadora: +p[3], marcha: p[4] === '1', modo: +p[5] };
+    this.info = { version: +p[1], placa: +p[2] === 1 ? 1 : 2, portadora: +p[3], marcha: p[4] === '1', modo: +p[5], osc: p[6] === '1' };
     if (this.avisos.info) this.avisos.info(this.info);
     return this.info;
   }
@@ -236,6 +251,7 @@ export class Placa {
       this._buf = this._buf.slice(i + 1);
       if (l === 'K' || l === 'E' || /^GEN,/.test(l)) { const f = this._esperas.shift(); if (f) f(l); }
       else if (/^T,\d+$/.test(l)) { this.velocidad = +l.slice(2); if (this.avisos.velocidad) this.avisos.velocidad(this.velocidad); }
+      else if (l && this.avisos.linea) this.avisos.linea(l);      // datos del osciloscopio
     }
     if (this._buf.length > 400) this._buf = this._buf.slice(-100);
   }
@@ -261,6 +277,8 @@ export class Placa {
     return Promise.all(prom);
   }
   async _orden(linea, espera) { return (await this._lote([linea], espera))[0]; }
+  // Una orden suelta, con su respuesta (K o E)
+  orden(linea, espera) { return this._orden(linea, espera); }
 
   // Pone la placa al día con la configuración: solo manda lo que cambió
   aplicar(pares) {

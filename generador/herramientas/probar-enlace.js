@@ -102,7 +102,7 @@ const tick = () => new Promise(r => setImmediate(r));
   ok(M.periodoPwm(440).us === 2273 && Math.abs(M.periodoPwm(440).real - 439.947) < 0.001, 'PWM: 440 Hz → 2273 µs → 439,947 Hz');
   const src = require('fs').readFileSync(path.join(__dirname, '..', 'programa-microbit.ts'), 'utf8');
   const a = M.variantePrograma(src, { bt: false }), b = M.variantePrograma(src, { bt: true, inicio: ['C,0,1,1000,1023,512,0,128', 'R,1'] });
-  ok(!/bluetooth\./.test(a) && !/\/\/BT|\/\/INICIO/.test(a) && /bluetooth\.startUartService\(\)/.test(b) && /orden\("R,1", false\)\nbasic\.forever/.test(b) && a.length < 20000 && b.length < 20000, 'variantes del programa (USB / Bluetooth / autónomo) y menos de 20 000 caracteres', a.length + ' / ' + b.length);
+  ok(!/bluetooth\./.test(a) && !/\/\/BT|\/\/INICIO/.test(a) && /bluetooth\.startUartService\(\)/.test(b) && /orden\("R,1", false\)\nbasic\.forever/.test(b) && a.length < 60000 && b.length < 60000, 'variantes del programa (USB / Bluetooth / autónomo) y menos de 60 000 caracteres', a.length + ' / ' + b.length);
   console.log(fails ? `\n${fails} FALLARON` : '\nTodo bien');
   process.exit(fails ? 1 : 0);
 })().catch(e => { console.log('ERROR', e); process.exit(1); });

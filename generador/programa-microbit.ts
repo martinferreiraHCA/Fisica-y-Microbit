@@ -1,21 +1,30 @@
 /**
- * GENERADOR DE SEÑALES · fisicabit.com
+ * GENERADOR DE SEÑALES Y OSCILOSCOPIO · fisicabit.com
  * Programa para la micro:bit (V2 recomendada; en la V1 funciona con menos calidad).
- * Se maneja desde fisicabit.com → EXTRAS → GENERADOR DE SEÑALES.
+ * Se maneja desde fisicabit.com → EXTRAS → GENERADOR DE SEÑALES u OSCILOSCOPIO.
  *
- * Salidas: P0, P1 y P2 (la masa es GND). La micro:bit no tiene un conversor
- * digital-analógico: su «salida analógica» es PWM, una cuadrada muy rápida
- * (la portadora) a la que se le cambia el ancho. Con una resistencia y un
- * capacitor (filtro RC) queda una tensión que sigue la forma de onda.
+ * Pines: P0, P1 y P2 (la masa es GND). Cada uno puede ser una SALIDA del
+ * generador o una ENTRADA del osciloscopio.
  *
- * Dos modos:
+ * Salidas. La micro:bit no tiene un conversor digital-analógico: su «salida
+ * analógica» es PWM, una cuadrada muy rápida (la portadora) a la que se le
+ * cambia el ancho. Con una resistencia y un capacitor (filtro RC) queda una
+ * tensión que sigue la forma de onda. Dos modos:
  *   0 · Formas de onda: seno, cuadrada, triangular, rampas, ruido, continua y
- *       arbitraria, de 0,001 Hz a 2 kHz, cada pin con su frecuencia.
+ *       arbitraria, de 0,001 Hz a 2 kHz, cada pin con su frecuencia. Es
+ *       síntesis digital directa: un acumulador de fase y una tabla.
  *   1 · PWM directo: una cuadrada hecha por el temporizador de la placa, de
  *       4 Hz a decenas de kHz, la misma frecuencia en los tres pines y un
  *       ciclo de trabajo para cada uno.
  *
- * Botón A: iniciar / detener.
+ * Entradas (de 0 a 3,3 V, nunca más ni tensiones negativas). Dos maneras:
+ *   · Captura: guarda un tramo de muestras lo más rápido que puede, con
+ *     disparo por flanco y muestras anteriores al disparo, y lo manda entero.
+ *   · Registro: para señales lentas, manda cada muestra apenas la toma.
+ * El osciloscopio va solo en la variante USB: con Bluetooth el programa no
+ * entra en la micro:bit V1 y la transmisión sería demasiado lenta.
+ *
+ * Botón A: iniciar / detener el generador.
  */
 const SALIDAS = [AnalogPin.P0, AnalogPin.P1, AnalogPin.P2]
 const DIGITALES = [DigitalPin.P0, DigitalPin.P1, DigitalPin.P2]
@@ -59,6 +68,35 @@ let pwmAncho = [512, 0, 0]              // 0..1023
 
 let entrada = ""
 let botonA = false
+
+// Reloj de las formas de onda
+let gOn = false
+let gT0 = 0
+let gResto = 0
+
+// Osciloscopio
+let entra = [false, false, false]       // pines que se usan como entradas
+//SIN-BT (
+let sucesos = 0                         // órdenes recibidas y toques del botón
+let oPide = false                       // hay una captura pedida
+let oCancela = false
+let oId = 0
+let oN = 200                            // muestras por canal
+let oBytes = 1                          // 1: 8 bits · 2: 10 bits
+let oDt = 0                             // microsegundos entre muestras (0: lo más rápido posible)
+let oModo = 0                           // 0 sin disparo · 1 automático · 2 normal
+let oPin = 1                            // pin que dispara
+let oNivel = 512
+let oSube = true
+let oPre = 0                            // muestras anteriores al disparo
+let oEspera = 200                       // automático: milisegundos que espera el disparo
+let oBuf: Buffer[] = [null, null, null]
+let sDt = 0                             // registro: microsegundos entre muestras (0: apagado)
+let sProx = 0
+let sCuenta = 0
+let sMs = 0
+let sBuf = pins.createBuffer(6)
+//SIN-BT )
 
 function ponerFrecuencia(c: number, mHz: number) {
     // Por debajo de 4 Hz la fase avanza por milisegundo: así la frecuencia
@@ -152,6 +190,8 @@ function aplicar() {
     }
     if (modo == 1) {
         for (let c = 0; c < 3; c++) {
+            if (entra[c]) continue
+            if (pwmAncho[c] == 0 && ultimo[c] == -1) continue      // un pin que nunca se usó se deja como está
             pins.analogWritePin(SALIDAS[c], pwmAncho[c])
             pins.analogSetPeriod(SALIDAS[c], pwmPeriodo)
             pins.analogWritePin(SALIDAS[c], pwmAncho[c])
@@ -159,7 +199,7 @@ function aplicar() {
         }
     } else {
         for (let c = 0; c < 3; c++) {
-            if (forma[c] == 0) {
+            if (forma[c] == 0 || entra[c]) {
                 if (ultimo[c] != -1) pins.digitalWritePin(DIGITALES[c], 0)
                 ultimo[c] = -1
                 continue
@@ -178,6 +218,22 @@ function aplicar() {
     }
     dibujar()
 }
+
+//SIN-BT (
+// Reparte los pines: los de la máscara pasan a ser entradas del osciloscopio
+function reservar(m: number) {
+    for (let c = 0; c < 3; c++) {
+        const e = (m & (1 << c)) != 0
+        if (e == entra[c]) continue
+        entra[c] = e
+        if (e) {
+            ultimo[c] = -1
+            pins.analogReadPin(SALIDAS[c])      // con leerlo una vez deja de ser salida
+        }
+        cambio = true
+    }
+}
+//SIN-BT )
 
 function barrer(c: number, e: number) {
     const T = bMs[c]
@@ -215,7 +271,12 @@ function orden(texto: string, bt: boolean) {
     const canal = c >= 0 && c < 3
     let r = "K"
     if (o == "?") {
-        r = "GEN,1," + (V1 ? 1 : 2) + "," + portadora + "," + (marcha ? 1 : 0) + "," + modo
+        // El último dato avisa si este programa trae el osciloscopio (la variante Bluetooth no)
+        r = "GEN,2," + (V1 ? 1 : 2) + "," + portadora + "," + (marcha ? 1 : 0) + "," + modo
+//SIN-BT (
+        r = r + ",1"
+//SIN-BT )
+        //BT r = r + ",0"
     } else if (o == "C" && canal && n.length >= 7) {
         forma[c] = Math.constrain(n[1], 0, 6)
         frec[c] = Math.constrain(n[2], 1, 2000000)
@@ -261,10 +322,41 @@ function orden(texto: string, bt: boolean) {
         cambio = true
     } else if (o == "Y") {
         sincronizar()
+//SIN-BT (
+    } else if (o == "E" && n.length >= 1) {
+        reservar(n[0] & 7)
+    } else if (o == "O" && n.length >= 10) {
+        oId = n[0]
+        oN = Math.constrain(n[1], 16, V1 ? 256 : 1000)
+        oBytes = n[2] == 2 ? 2 : 1
+        oDt = Math.constrain(n[3], 0, 1000000)
+        oModo = Math.constrain(n[4], 0, 2)
+        oPin = n[5]
+        oNivel = Math.constrain(n[6], 0, 1023)
+        oSube = n[7] != 0
+        oPre = Math.constrain(n[8], 0, oN - 1)
+        oEspera = Math.constrain(n[9], 10, 10000)
+        sDt = 0
+        oPide = true
+    } else if (o == "S" && n.length >= 1) {
+        sDt = n[0] <= 0 ? 0 : Math.constrain(n[0], 500, 10000000)
+        sProx = control.micros()
+        sCuenta = 0
+        sMs = 0
+        oPide = false
+        oCancela = true
+    } else if (o == "X") {
+        oPide = false
+        oCancela = true
+        sDt = 0
+//SIN-BT )
     } else {
         r = "E"
     }
     informe = 2
+//SIN-BT (
+    sucesos++
+//SIN-BT )
     porBluetooth = bt
     responder(r, bt)
 }
@@ -290,64 +382,264 @@ function revisarBoton() {
         marcha = !marcha
         sincronizar()
         cambio = true
+//SIN-BT (
+        sucesos++
+//SIN-BT )
     }
     botonA = a
 }
 
-// Bucle de las formas de onda: mira el reloj, avanza la fase de cada salida
-// y escribe el valor que toca. No cede el control (ninguna pausa) para que
-// la onda no tenga saltos.
-function generar() {
+// Una vuelta de las formas de onda: mira el reloj, avanza la fase de cada
+// salida y escribe el valor que toca.
+function paso(t: number) {
+    if (!marcha || modo != 0) {
+        gOn = false
+        return
+    }
+    if (!gOn) {
+        gOn = true
+        gT0 = t
+        gResto = 0
+    }
+    const dt = (t - gT0) & 0x3fffffff
+    gT0 = t
+    gResto += dt
+    let ms = 0
+    if (gResto >= 1000) {
+        ms = Math.idiv(gResto, 1000)
+        gResto -= ms * 1000
+    }
+    for (let c = 0; c < 3; c++) {
+        const f = forma[c]
+        if (f == 0 || entra[c]) continue
+        let v = nivel[c]
+        if (f != 5) {
+            const avance = lento[c] ? ms : dt
+            if (avance > 0) {
+                if (avance <= 1000) ph[c] = (ph[c] + inc[c] * avance) & 0xfffffff
+                else ph[c] = (ph[c] + (inc[c] * avance) % CICLO) & 0xfffffff
+            }
+            if (f == 4) {
+                v = Math.constrain(nivel[c] + (((Math.randomRange(0, 1023) - 512) * amp[c]) >> 10), 0, 1023)
+            } else {
+                v = tabla[c].getUint8(ph[c] >> 20)
+                v = (v << 2) | (v >> 6)
+            }
+        }
+        if (v != ultimo[c]) {
+            ultimo[c] = v
+            pins.analogWritePin(SALIDAS[c], v)
+        }
+    }
+}
+
+// Lo que se hace cada 20 ms: órdenes nuevas, botón y barridos
+function atender(e: number) {
+    leerSerie()
+    revisarBoton()
+    if (marcha && modo == 0) {
+        for (let c = 0; c < 3; c++) {
+            if (barre[c] > 0 && forma[c] > 0) barrer(c, e)
+        }
+    }
+    if (cambio) aplicar()
+}
+
+//SIN-BT (
+// Registro del osciloscopio: cuando llega la hora lee las entradas y manda
+// la muestra enseguida (cuatro cifras hexadecimales por entrada).
+function registrar(t: number) {
+    const d = (t - sProx) & 0x3fffffff
+    if (d >= 0x20000000) return
+    sProx = (d > sDt ? t + sDt : sProx + sDt) & 0x3fffffff     // si se atrasó más de una muestra, sigue desde ahora
+    let k = 0
+    for (let c = 0; c < 3; c++) {
+        if (entra[c]) {
+            sBuf.setNumber(NumberFormat.UInt16BE, k, pins.analogReadPin(SALIDAS[c]))
+            k += 2
+        }
+    }
+    if (k > 0) responder(":" + sBuf.slice(0, k).toHex(), porBluetooth)
+    sCuenta++
+}
+
+// Captura del osciloscopio: guarda n muestras de cada entrada y las manda.
+// La memoria da la vuelta: mientras espera el disparo conserva las últimas,
+// así el tramo que se manda incluye lo que pasó antes del disparo.
+function capturar() {
+    oPide = false
+    oCancela = false
+    const cual: number[] = []
+    let kt = -1
+    for (let c = 0; c < 3; c++) {
+        if (entra[c]) {
+            if (c == oPin) kt = cual.length
+            cual.push(c)
+        }
+    }
+    const nc = cual.length
+    if (nc == 0) {
+        responder("z," + oId, porBluetooth)     // no hay entradas elegidas: avisa que no hay nada
+        return
+    }
+    const n = oN
+    const dos = oBytes == 2
+    const largo = n * oBytes
+    for (let k = 0; k < nc; k++) {
+        const c = cual[k]
+        if (!oBuf[c] || oBuf[c].length != largo) oBuf[c] = pins.createBuffer(largo)
+    }
+    const conDisparo = oModo > 0 && kt >= 0
+    const pre = conDisparo ? oPre : 0
+    const guarda = pre + (n >> 2)           // muestras seguidas que pide antes de aceptar un disparo
+    const holgado = oDt >= 1000             // entre muestra y muestra sobra tiempo para atender órdenes
+    // Una lectura de prueba: deja listos los pines y mide cuánto tarda cada una
+    let t = control.micros()
+    for (let k = 0; k < nc; k++) pins.analogReadPin(SALIDAS[cual[k]])
+    const entre = Math.idiv((control.micros() - t) & 0x3fffffff, nc)
+    let i = 0                               // dónde va la próxima muestra
+    let validas = 0                         // muestras seguidas, sin interrupciones
+    let marca = 1
+    let faltan = conDisparo ? -1 : n        // las que faltan para terminar (-1: espera el disparo)
+    let armado = false
+    let hubo = 0                            // 0 sin disparo · 1 disparó · 2 se cansó de esperar
+    t = control.micros()
+    const tArm = t
+    let tIni = t
+    let tCasa = t
+    let prox = t
+    while (true) {
+        t = control.micros()
+        if (oDt > 0) {
+            let d = (t - prox) & 0x3fffffff
+            while (d >= 0x20000000) {
+                t = control.micros()
+                d = (t - prox) & 0x3fffffff
+            }
+            prox = (d > oDt ? t + oDt : prox + oDt) & 0x3fffffff
+        }
+        paso(t)
+        let vt = 0
+        for (let k = 0; k < nc; k++) {
+            const c = cual[k]
+            const v = pins.analogReadPin(SALIDAS[c])
+            if (dos) oBuf[c].setNumber(NumberFormat.UInt16LE, i << 1, v)
+            else oBuf[c].setUint8(i, v >> 2)
+            if (k == kt) vt = v
+        }
+        if (validas == 0) tIni = t
+        validas++
+        i++
+        if (i >= n) i = 0
+        if (faltan > 0) {
+            faltan--
+            if (faltan == 0) break
+        } else {
+            if (oSube) {
+                if (vt < oNivel - 8) {
+                    armado = true
+                } else if (armado && vt >= oNivel) {
+                    armado = false
+                    if (validas > guarda) hubo = 1
+                }
+            } else {
+                if (vt > oNivel + 8) {
+                    armado = true
+                } else if (armado && vt <= oNivel) {
+                    armado = false
+                    if (validas > guarda) hubo = 1
+                }
+            }
+            if (hubo == 0 && oModo == 1 && validas > guarda && ((t - tArm) & 0x3fffffff) > oEspera * 1000) hubo = 2
+            if (hubo > 0) {
+                tIni = t
+                marca = validas
+                faltan = n - pre - 1
+                if (faltan <= 0) break
+            }
+        }
+        if (((t - tCasa) & 0x3fffffff) >= 20000 && (faltan < 0 || holgado)) {
+            // Mira si llegó una orden. Si no llegó nada casi no lleva tiempo y la
+            // captura sigue; si llegó, lo guardado hasta acá ya no sirve.
+            const e = Math.idiv((t - tCasa) & 0x3fffffff, 1000)
+            tCasa = t
+            const antes = sucesos
+            atender(e)
+            if (oPide || oCancela) return
+            if (sucesos != antes && faltan < 0) {
+                validas = 0
+                armado = false
+                i = 0
+            }
+        }
+    }
+    // Encabezado: número de captura, muestras, pines, bytes por muestra, tiempo medido (µs)
+    // y cuántos intervalos abarca, posición del disparo, si disparó y tiempo de cada lectura
+    let mascara = 0
+    for (let k = 0; k < nc; k++) mascara |= 1 << cual[k]
+    responder("o," + oId + "," + n + "," + mascara + "," + oBytes + "," + ((t - tIni) & 0x3fffffff) + "," + (validas - marca) + "," + pre + "," + hubo + "," + entre, porBluetooth)
+    for (let k = 0; k < nc; k++) {
+        const b = oBuf[cual[k]]
+        const desde = i * oBytes            // la muestra más vieja
+        let q = 0
+        while (q < largo) {
+            let a = desde + q
+            if (a >= largo) a -= largo
+            let m = Math.min(48, largo - q)
+            if (a + m > largo) m = largo - a
+            responder("d," + b.slice(a, m).toHex(), porBluetooth)
+            q += m
+        }
+    }
+    responder("z," + oId, porBluetooth)
+}
+
+// Capturas una detrás de otra: después de mandar una espera un momento la
+// orden siguiente, sin volver al ritmo lento del «para siempre».
+function seguido() {
     let t0 = control.micros()
-    let resto = 0
+    while (((control.micros() - t0) & 0x3fffffff) < 200000) {
+        if (oPide) {
+            capturar()
+            t0 = control.micros()
+        }
+        leerSerie()
+        revisarBoton()
+        if (cambio) aplicar()
+        if ((marcha && modo == 0) || sDt > 0) return
+    }
+}
+
+//SIN-BT )
+// Bucle de las formas de onda y del registro. No cede el control (ninguna
+// pausa) para que la onda no tenga saltos.
+function generar() {
+    let tAnt = control.micros()
     let espera = 0
     let cuenta = 0
     let segundo = 0
     let turnos = 0
-    while (marcha && modo == 0) {
+//SIN-BT (
+    while ((marcha && modo == 0) || sDt > 0) {
+//SIN-BT )
+        //BT while (marcha && modo == 0) {
         const t = control.micros()
-        const dt = (t - t0) & 0x3fffffff
-        t0 = t
-        resto += dt
-        let ms = 0
-        if (resto >= 1000) {
-            ms = Math.idiv(resto, 1000)
-            resto -= ms * 1000
-        }
-        for (let c = 0; c < 3; c++) {
-            const f = forma[c]
-            if (f == 0) continue
-            let v = nivel[c]
-            if (f != 5) {
-                const paso = lento[c] ? ms : dt
-                if (paso > 0) {
-                    if (paso <= 1000) ph[c] = (ph[c] + inc[c] * paso) & 0xfffffff
-                    else ph[c] = (ph[c] + (inc[c] * paso) % CICLO) & 0xfffffff
-                }
-                if (f == 4) {
-                    v = Math.constrain(nivel[c] + (((Math.randomRange(0, 1023) - 512) * amp[c]) >> 10), 0, 1023)
-                } else {
-                    v = tabla[c].getUint8(ph[c] >> 20)
-                    v = (v << 2) | (v >> 6)
-                }
-            }
-            if (v != ultimo[c]) {
-                ultimo[c] = v
-                pins.analogWritePin(SALIDAS[c], v)
-            }
-        }
+        espera += (t - tAnt) & 0x3fffffff
+        tAnt = t
+        paso(t)
+//SIN-BT (
+        if (sDt > 0) registrar(t)
+//SIN-BT )
         cuenta++
-        espera += dt
         if (espera >= 20000) {
             // Cada 20 ms: órdenes nuevas, botón, barrido y medida de velocidad
             const e = Math.idiv(espera, 1000)
             espera -= e * 1000
-            leerSerie()
-            revisarBoton()
-            for (let c = 0; c < 3; c++) {
-                if (barre[c] > 0 && forma[c] > 0) barrer(c, e)
-            }
-            if (cambio) aplicar()
+            atender(e)
+//SIN-BT (
+            if (oPide) capturar()
+            if (sDt > 0) sMs += e
+//SIN-BT )
             segundo += e
             if (segundo >= 1000) {
                 vueltas = Math.idiv(cuenta * 1000, segundo)
@@ -357,6 +649,9 @@ function generar() {
                     informe--
                     if (informe == 0) responder("T," + vueltas, porBluetooth)
                 }
+//SIN-BT (
+                if (sDt > 0) responder("U," + sCuenta + "," + sMs, porBluetooth)
+//SIN-BT )
             }
             turnos++
             //BT if (turnos >= 5) { turnos = 0; basic.pause(1) }
@@ -373,11 +668,17 @@ serial.readString()
 dibujar()
 //INICIO
 basic.forever(function () {
-    if (marcha && modo == 0) {
+//SIN-BT (
+    if ((marcha && modo == 0) || sDt > 0) {
+//SIN-BT )
+    //BT if (marcha && modo == 0) {
         generar()
     } else {
         leerSerie()
         revisarBoton()
         if (cambio) aplicar()
+//SIN-BT (
+        if (oPide) seguido()
+//SIN-BT )
     }
 })

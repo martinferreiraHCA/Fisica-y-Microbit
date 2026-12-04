@@ -64,6 +64,7 @@ async function prueba(browser, tipo) {
   const txt = (s) => page.locator(s).first().innerText();
 
   await page.goto(ORIGIN + '/generador/', { waitUntil: 'load' });
+  await page.click('[data-s="mandos"][data-v="tarjetas"]');          // estas pruebas manejan las tarjetas; el frente del instrumento se prueba en probar-frente.js
   await page.click('#salidas [data-v="mb"]');
   await page.click('#b-marcha');
   ok(/conectá la micro:bit/i.test(await txt('#estado')), 'INICIAR sin placa: pide conectar', await txt('#estado'));
@@ -134,7 +135,7 @@ async function prueba(browser, tipo) {
     await espera(() => /#makecode=/.test(pop.url()), 5000);
     const m = /#makecode=(.+)$/.exec(pop.url());
     let o = null; try { o = JSON.parse(decodeURIComponent(escape(Buffer.from(decodeURIComponent(m[1]), 'base64').toString('binary')))); } catch (e) { console.log(e.message); }
-    ok(o && /orden\("C,0,1,100000,1023,512,0,128", false\)/.test(o.codigo) && /orden\("R,1", false\)\nbasic\.forever/.test(o.codigo) && o.codigo.length < 20000 && o.bt === false && pop.url().startsWith(ORIGIN + '/#makecode='), 'Programa autónomo: abre fisicabit.com/#makecode= con el código y las órdenes de arranque', o ? o.codigo.length + ' caracteres · «' + o.nombre + '»' : pop.url().slice(0, 80));
+    ok(o && /orden\("C,0,1,100000,1023,512,0,128", false\)/.test(o.codigo) && /orden\("R,1", false\)\nbasic\.forever/.test(o.codigo) && o.codigo.length < 60000 && o.bt === false && pop.url().startsWith(ORIGIN + '/#makecode='), 'Programa autónomo: abre fisicabit.com/#makecode= con el código y las órdenes de arranque', o ? o.codigo.length + ' caracteres · «' + o.nombre + '»' : pop.url().slice(0, 80));
     await pop.close();
     // cuadro de grabado
     await page.click('[data-a="prog"]');
@@ -148,6 +149,21 @@ async function prueba(browser, tipo) {
     await page.screenshot({ path: OUT + 'g3-prog.png' });
     await page.keyboard.press('Escape');
   }
+  // El frente del instrumento maneja la placa igual que las tarjetas
+  await page.click('[data-s="mandos"][data-v="frente"]');
+  const antesP1 = L('forma[1]');
+  for (const c of '333') await page.click('[data-a="fp:num:' + c + '"]');
+  await page.locator('#fp-soft button').nth(1).click();                    // tecla «Hz»
+  ok(await espera(() => L('frec[0]') === 333000), 'frente del instrumento: 3 3 3 Hz en el teclado llega a la placa', L('frec[0]'));
+  await page.click('[data-a="fp:on:1"]');
+  ok(antesP1 === 0 && await espera(() => L('forma[1]') === 1), 'la tecla SALIDA de P1 enciende ese pin');
+  await page.click('#fp-marcha');
+  ok(await espera(() => L('marcha') === true) && /SALIENDO/.test(await txt('#fp-lcd')), 'la tecla INICIAR del frente pone la placa en marcha');
+  await page.click('[data-a="fp:paso:1"]');
+  ok(await espera(() => L('frec[0]') === 343000), 'la perilla cambia la frecuencia con la señal saliendo (333 → 343 Hz)', L('frec[0]'));
+  await page.click('#fp-marcha');
+  ok(await espera(() => L('marcha') === false), 'y DETENER la para');
+  await page.click('[data-s="mandos"][data-v="tarjetas"]');
   await page.click('[data-a="mb-desc"]');
   ok(/Sin conectar/.test(await txt('#mb-estado')), 'desconectar');
   ok(!errs.length, 'sin errores en la consola', errs.join(' | '));

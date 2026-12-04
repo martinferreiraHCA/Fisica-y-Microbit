@@ -9,6 +9,8 @@ import { Pantalla, COLORES, miniatura, fmt, fmtSig, fmtHz, fmtT, fmtV, bonito } 
 import * as MB from './microbit.js';
 import { PREAJUSTES, SERIES, serie, arbDef, compilar, tablaDe, nombreDe, N_ARM, N_PTS } from './arb.js';
 import { EXPERIMENTOS } from './experimentos.js';
+import { precargar as precargarGrabador, grabarHex } from './grabar.js';
+import { crearFrente } from './frente.js';
 
 const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
@@ -43,7 +45,7 @@ function canalMb(i) {
 }
 function estadoDef() {
   return {
-    v: 1, salida: 'audio',
+    v: 1, salida: 'audio', mandos: 'frente',
     vista: { modo: 'yt', base: 0, span: 0, db: false, rc: false },
     audio: { master: 0.8, route: 'stereo', lock: { on: false, n: 1, m: 1 }, sr: 0, cal: 0, ch: [canalAudio(true), canalAudio(false)] },
     mb: { modo: 'ondas', vcc: 3.3, portadora: 0, variante: 'usb', rc: { r: 1000, c: 1 }, ch: [0, 1, 2].map(canalMb),
@@ -67,6 +69,7 @@ function mezclar(def, x) {
 }
 function validar(e) {
   if (e.salida !== 'mb') e.salida = 'audio';
+  if (e.mandos !== 'tarjetas') e.mandos = 'frente';
   if (!/^(yt|xy|fft)$/.test(e.vista.modo)) e.vista.modo = 'yt';
   if (e.mb.modo !== 'pwm') e.mb.modo = 'ondas';
   if (e.mb.variante !== 'bt') e.mb.variante = 'usb';
@@ -315,6 +318,7 @@ function botonMarcha() {
   c.textContent = anda ? '■ Detener' : '► Iniciar';       // el botón de la barra, para pantallas angostas
   c.classList.toggle('pri', !anda);
   $$('#salidas .btn').forEach(x => x.classList.toggle('anda', !!marcha[x.dataset.v]));
+  if (E.mandos === 'frente') frente.pintar();
 }
 
 // Arma las tarjetas y el panel. Solo hace falta cuando cambia qué controles hay.
@@ -322,7 +326,9 @@ function armar() {
   const foco = document.activeElement, d = foco && foco.dataset ? foco.dataset : {};
   const clave = d.b ? '[data-b="' + d.b + '"][data-t="' + d.t + '"]' : (d.s ? '[data-s="' + d.s + '"][data-v="' + d.v + '"]' : (d.a ? '[data-a="' + d.a + '"]' : ''));
   const aud = E.salida === 'audio';
-  $('#tarjetas').innerHTML = aud ? tarjetaAudio(0) + tarjetaAudio(1) : (E.mb.modo === 'pwm' ? tarjetaPwm() : [0, 1, 2].map(tarjetaMb).join(''));
+  const conFrente = E.mandos === 'frente';
+  $('#tarjetas').classList.toggle('frente', conFrente);
+  $('#tarjetas').innerHTML = conFrente ? frente.html() : (aud ? tarjetaAudio(0) + tarjetaAudio(1) : (E.mb.modo === 'pwm' ? tarjetaPwm() : [0, 1, 2].map(tarjetaMb).join('')));
   $('#panel').innerHTML = aud ? panelAudio() : panelMb();
   $('#v-base').hidden = E.vista.modo !== 'yt';
   $('#v-span').hidden = $('#v-db').hidden = E.vista.modo !== 'fft';
@@ -346,6 +352,7 @@ function pintar() {
     else if (t === 's') el.value = String(v);
   }
   for (const el of $$('[data-s]')) el.classList.toggle('act', String(leer(el.dataset.s)) === el.dataset.v);
+  if (E.mandos === 'frente') frente.pintar();
 }
 function minis() {
   for (const cv of $$('canvas[data-mini]')) {
@@ -359,6 +366,16 @@ function despues(estructural) {
   if (estructural) armar(); else pintar();
   lecturas(); empujar(); dibujar(); guardarLuego();
 }
+
+/* ================= Frente del instrumento ================= */
+// La otra manera de manejar lo mismo: pantalla, teclas, teclado numérico y perilla (frente.js)
+const frente = crearFrente({
+  E: () => E, leer, poner, marcha, FGCore, MB, fmt, fmtHz,
+  despues: (estructural) => despues(estructural),
+  topeAudio: () => topeAudio(),
+  tabla: (ref) => (ref[0] === 'a' ? tablasA : tablasM)[+ref[1]],
+  abrirArb: (ref) => abrirArb(ref)
+});
 
 /* ================= Motores: audio y micro:bit ================= */
 const audio = new SalidaAudio(alMedir);
@@ -379,7 +396,7 @@ function paramsAudio() {
   const a = E.audio;
   return { master: a.master, route: a.route, lock: { on: a.lock.on, n: a.lock.n, m: a.lock.m }, ch: a.ch.map(c => { const o = JSON.parse(JSON.stringify(c)); delete o.arb; return o; }) };
 }
-function enviarMb() { if (placa.conectada && placa.info) placa.aplicar(MB.ordenesConfig(E.mb, tablasM, marcha.mb, placa.info.placa)); }
+function enviarMb() { if (placa.conectada && placa.info) placa.aplicar(MB.ordenesConfig(E.mb, tablasM, marcha.mb, placa.info.placa, placa.info.osc)); }
 function empujar() {
   audio.poner(paramsAudio());
   if (audio.lista && (E.audio.sr || 0) !== srUsado) {      // cambió el muestreo: hay que abrir la placa de sonido de nuevo
@@ -862,52 +879,13 @@ function armarArb() {
 }
 
 /* ================= Programa de la micro:bit ================= */
-const URL_GRABADOR = 'https://cdn.jsdelivr.net/npm/@microbit/microbit-connection@0.1.0/+esm';
-let grabador = null;
-function precargarGrabador() {
-  if (!grabador && navigator.usb) grabador = import(URL_GRABADOR).catch(() => { grabador = null; return null; });
-  return grabador;
-}
 function estadoProg(html, clase) { const e = $('#prog-estado'); e.innerHTML = html || ''; e.className = 'nota' + (clase ? ' ' + clase : ''); e.style.color = clase === 'err' ? '#c62828' : ''; }
-function errorGrabado(e) {
-  const n = (e && e.name) || '', m = (e && e.message) || String(e);
-  if (n === 'NotFoundError' || /no device selected|cancel/i.test(m)) return 'No elegiste ninguna micro:bit. Conectala por USB y probá de nuevo.';
-  if (/secur|denied|permission|gesture/i.test(m)) return 'El navegador bloqueó el acceso al USB. Tocá de nuevo «Grabar por USB» y aceptá el permiso.';
-  if (/claim interface|in use|busy|access/i.test(m)) return 'La micro:bit está ocupada por otro programa o por otra pestaña (¿MakeCode abierto?). Cerralos y probá de nuevo.';
-  return 'No se pudo grabar por USB (' + esc(m) + '). Descargá el .hex y arrastralo al disco MICROBIT.';
-}
-async function grabarUSB() {
-  const barra = $('#prog-barra');
-  if (!navigator.usb) { estadoProg('Este navegador no puede grabar por USB. Usá Chrome o Edge en una computadora, o descargá el .hex y arrastralo al disco <b>MICROBIT</b>.', 'err'); return; }
-  barra.hidden = false; barra.classList.add('sin'); barra.firstElementChild.style.width = '';
-  estadoProg('Preparando el grabador…');
-  const mc = await precargarGrabador();
-  if (!mc) { barra.hidden = true; estadoProg('No se pudo cargar el grabador (¿sin internet?). Descargá el .hex y arrastralo al disco <b>MICROBIT</b>.', 'err'); return; }
-  if (placa.conectada) { await placa.desconectar(); marcha.mb = false; armar(); }
-  let usb = null;
-  try {
-    estadoProg('Elegí la micro:bit en la ventana del navegador…');
-    usb = mc.createWebUSBConnection();
-    await usb.connect();
-    estadoProg('Leyendo el programa…');
-    const r = await fetch($('#b-prog-hex').getAttribute('href'));
-    if (!r.ok) throw new Error('no se encontró el archivo .hex');
-    const hex = await r.text();
-    if (hex.indexOf(':') < 0) throw new Error('el archivo .hex no es válido');
-    estadoProg('Grabando… <b>no desconectes la placa</b>.');
-    await usb.flash(mc.createUniversalHexFlashDataSource(hex), {
-      partial: true,
-      progress: (p) => { if (p == null || isNaN(p)) return; barra.classList.remove('sin'); barra.firstElementChild.style.width = lim(p <= 1 ? p * 100 : p, 0, 100).toFixed(0) + '%'; }
-    });
-    barra.classList.remove('sin'); barra.firstElementChild.style.width = '100%';
-    estadoProg('<b>Listo.</b> El programa quedó grabado: la placa muestra una raya. Cerrá este cuadro y tocá «Conectar».');
-  } catch (e) {
-    barra.hidden = true;
-    estadoProg(errorGrabado(e), 'err');
-  } finally {
-    try { if (usb) await usb.disconnect(); } catch (_) { /* ya estaba suelta */ }
-    barra.classList.remove('sin');
-  }
+// Graba por USB el .hex de la variante elegida (grabar.js); antes suelta la placa si estaba conectada
+function grabarUSB() {
+  return grabarHex($('#b-prog-hex').getAttribute('href'), {
+    estado: estadoProg, barra: $('#prog-barra'),
+    antes: async () => { if (placa.conectada) { await placa.desconectar(); marcha.mb = false; armar(); } }
+  });
 }
 // Abre el código en el editor MakeCode del sitio (pestaña nueva)
 async function abrirEnMakeCode(inicio) {
@@ -981,7 +959,8 @@ const ACCIONES = {
   marcha: () => alternar(),
   menu: () => { const m = $('#menu-exp'); m.hidden = !m.hidden; },
   exp: ([id]) => { $('#menu-exp').hidden = true; experimento(id); },
-  restablecer: () => { $('#menu-exp').hidden = true; cargar({ salida: E.salida }); decir('Valores de fábrica', 'ok'); },
+  restablecer: () => { $('#menu-exp').hidden = true; cargar({ salida: E.salida, mandos: E.mandos }); decir('Valores de fábrica', 'ok'); },
+  fp: (a) => frente.accion(a),
   'cerrar-aviso': () => { $('#aviso').hidden = true; },
   ayuda: () => $('#m-ayuda').classList.add('abierto'),
   cerrar: (_, b) => cerrarCuadro(b.closest('.modal')),
@@ -1076,6 +1055,8 @@ document.addEventListener('change', (ev) => {
 document.addEventListener('toggle', (ev) => { const d = ev.target; if (d.dataset && d.dataset.d) abiertos[d.dataset.d] = d.open; }, true);
 document.addEventListener('keydown', (ev) => {
   const el = ev.target;
+  // Con el frente a la vista, el teclado de la computadora maneja el instrumento (números, flechas, Intro)
+  if (E.mandos === 'frente' && !$('.modal.abierto') && (el === document.body || (el.closest && el.closest('#frente'))) && frente.teclado(ev)) { ev.preventDefault(); return; }
   if (ev.key === 'Escape') { const m = $('.modal.abierto'); if (m) cerrarCuadro(m); $('#menu-exp').hidden = true; return; }
   if ((ev.key === 'ArrowUp' || ev.key === 'ArrowDown') && el.dataset && el.dataset.t === 'n') { ev.preventDefault(); flecha(el, ev.key === 'ArrowUp' ? 1 : -1); return; }
   if (ev.code === 'Space' && !/^(INPUT|TEXTAREA|SELECT|BUTTON|A|SUMMARY)$/.test(el.tagName) && !$('.modal.abierto')) { ev.preventDefault(); alternar(); }
@@ -1104,5 +1085,6 @@ $('#ay-rc').innerHTML = RC_SVG;
   }
   $('#menu-exp').innerHTML = h + '<div class="g">Empezar de nuevo</div><button data-a="restablecer">Valores de fábrica<small>Deja todo como al abrir la página por primera vez</small></button>';
 }
+frente.iniciar($('#tarjetas'));
 despues(true);
 if (location.protocol === 'file:') decir('Abrí la página desde fisicabit.com (o un servidor): desde un archivo el navegador bloquea partes', 'err');

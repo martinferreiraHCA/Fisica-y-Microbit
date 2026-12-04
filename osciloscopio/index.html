@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Osciloscopio · fisicabit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root { --tenue:#555; --fondo:#ededed; --pant:#0b0e0d; --c0:#ffd400; --c1:#35c8ff; --c2:#ff6ad5; --placa:#e4e4df; }
+* { box-sizing:border-box; }
+html, body { height:100%; margin:0; }
+body { font-family:'Montserrat', -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; font-size:12.5px; color:#000; background:var(--fondo); display:flex; flex-direction:column; overflow:hidden; }
+button, input, select { font-family:inherit; font-size:inherit; color:inherit; }
+[hidden] { display:none !important; }
+.btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; background:#fff; color:#000; border:2px solid #000; border-radius:0; padding:6px 11px; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.4px; cursor:pointer; white-space:nowrap; line-height:1.2; transition:background .15s, color .15s; text-decoration:none; }
+.btn:hover { background:#000; color:#fff; }
+.btn.pri, .btn.act { background:#000; color:#fff; } .btn.pri:hover { background:#333; border-color:#333; }
+.btn.chico { padding:3px 7px; font-size:10px; border-width:1.5px; }
+.btn:disabled { opacity:.35; pointer-events:none; }
+.btn.ancho { width:100%; }
+/* Barra superior */
+.barra { display:flex; align-items:center; gap:8px; background:#fff; border-bottom:2px solid #000; padding:7px 12px; flex:none; flex-wrap:wrap; }
+.marca i { font-style:normal; display:inline-block; background:#000; color:#fff; padding:2px 8px; font-size:10px; font-weight:700; letter-spacing:.8px; text-transform:uppercase; }
+.btn.sitio { text-transform:none; font-size:15px; font-weight:400; letter-spacing:.2px; padding:2px 10px; } .btn.sitio .lg span { font-weight:300; } .btn.sitio .lg b { font-weight:800; }
+.tabs { display:flex; } .tabs .btn + .btn { border-left:0; }
+#estado { flex:1 1 0; min-width:60px; text-align:right; font-size:11px; color:var(--tenue); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#estado.err { color:#c62828; font-weight:600; } #estado.ok { color:#000; font-weight:600; }
+.con-menu { position:relative; }
+.menu { position:absolute; right:0; top:100%; margin-top:4px; width:250px; background:#fff; border:2px solid #000; z-index:20; box-shadow:4px 4px 0 rgba(0,0,0,.12); }
+.menu button { display:block; width:100%; text-align:left; background:#fff; border:0; border-bottom:1px solid #d4d4d4; padding:8px 10px; cursor:pointer; font-size:11.5px; font-weight:700; } .menu button:last-child { border-bottom:0; } .menu button:hover { background:#000; color:#fff; } .menu small { display:block; font-weight:500; font-size:10px; opacity:.75; }
+/* Cuerpo: la pantalla a la izquierda y el frente del instrumento a la derecha */
+.cuerpo { flex:1; min-height:0; display:grid; grid-template-columns:minmax(0, 1fr) 388px; }
+.centro { min-width:0; min-height:0; display:flex; flex-direction:column; background:var(--pant); }
+#pantalla { display:block; width:100%; flex:1 1 0; min-height:240px; touch-action:none; cursor:crosshair; }
+#pie { flex:none; background:#101514; color:#cfd6d2; border-top:1px solid #2a302e; padding:6px 12px 8px; font-size:11px; font-variant-numeric:tabular-nums; }
+#pie table { border-collapse:collapse; width:100%; }
+#pie th { text-align:right; font-size:9px; letter-spacing:.9px; text-transform:uppercase; font-weight:700; color:#8d9591; padding:0 0 2px 10px; white-space:nowrap; }
+#pie td { text-align:right; padding:1px 0 1px 10px; font-weight:600; white-space:nowrap; } #pie td:first-child, #pie th:first-child { text-align:left; padding-left:0; font-weight:800; }
+#lect { display:flex; flex-wrap:wrap; gap:2px 18px; margin-top:4px; color:#8d9591; font-weight:600; } #lect b { color:#fff; font-weight:700; } #lect .av { color:#ffb347; }
+.lado { background:var(--placa); border-left:2px solid #000; overflow:auto; padding:10px; }
+/* Grupos del frente */
+.sec { border:2px solid #000; background:#f6f6f3; margin-bottom:9px; }
+.sec-t { background:#000; color:#fff; font-size:9.5px; font-weight:800; letter-spacing:1.6px; text-transform:uppercase; padding:3px 8px; display:flex; justify-content:space-between; align-items:center; gap:8px; }
+.sec-c { padding:8px; }
+.mando { display:grid; grid-template-columns:1.25fr 1fr 1fr; gap:6px; margin-bottom:9px; }
+.mando .btn { padding:11px 4px; font-size:12px; letter-spacing:.8px; }
+.mando .btn.corre { background:#12a150; border-color:#000; color:#fff; } .mando .btn.para { background:#d83a2e; border-color:#000; color:#fff; }
+.fila { display:flex; align-items:center; gap:6px; margin-top:7px; flex-wrap:wrap; }
+.fila > span.r { flex:0 0 72px; font-size:9.5px; font-weight:800; letter-spacing:.7px; text-transform:uppercase; }
+.seg { display:flex; flex-wrap:wrap; } .seg .btn + .btn { margin-left:-1.5px; }
+.perillas { display:flex; justify-content:space-around; gap:6px; }
+.perilla { display:flex; flex-direction:column; align-items:center; gap:3px; user-select:none; -webkit-user-select:none; outline:0; min-width:104px; }
+.rueda { width:56px; height:56px; border-radius:50%; border:2.5px solid #000; background:radial-gradient(circle at 34% 28%, #fff, #cfcfca 72%); position:relative; cursor:ns-resize; box-shadow:2px 3px 0 rgba(0,0,0,.22); touch-action:none; transition:transform .08s; }
+.rueda::after { content:''; position:absolute; left:50%; top:3px; width:4px; height:15px; margin-left:-2px; background:#000; }
+.rueda.col { border-color:var(--col, #000); box-shadow:0 0 0 2px #000, 2px 4px 0 2px rgba(0,0,0,.22); border-width:4px; }
+.perilla:focus-visible .rueda { outline:2px dashed #000; outline-offset:3px; }
+.pv { font-weight:800; font-size:13px; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.pb { display:flex; align-items:center; gap:4px; font-size:9px; font-weight:800; letter-spacing:.7px; text-transform:uppercase; white-space:nowrap; }
+.pb button { width:21px; height:21px; border:1.5px solid #000; background:#fff; cursor:pointer; font-weight:800; padding:0; line-height:1; } .pb button:hover { background:#000; color:#fff; }
+.chs { display:flex; gap:5px; margin-bottom:8px; }
+.chs .btn { flex:1; padding:6px 2px; border-bottom-width:5px; border-bottom-color:var(--col); gap:5px; }
+.chs .btn.sel { background:var(--col); color:#000; } .chs .btn.sel:hover { color:#000; }
+.chs .btn .pt { width:8px; height:8px; border-radius:50%; border:1.5px solid currentColor; } .chs .btn.on .pt { background:currentColor; }
+input[type=text] { width:74px; border:1.5px solid #000; background:#fff; padding:4px 6px; font-weight:700; text-align:right; font-variant-numeric:tabular-nums; border-radius:0; } input[type=text]:focus { outline:2px solid #000; outline-offset:1px; }
+.u { font-size:11px; font-weight:600; }
+.nota { font-size:11px; line-height:1.45; color:var(--tenue); margin:6px 0 0; } .nota b { color:#000; }
+.nota.err { color:#c62828; font-weight:600; }
+.chk { display:inline-flex; align-items:center; gap:5px; font-size:11px; font-weight:600; cursor:pointer; } .chk input { width:15px; height:15px; accent-color:#000; margin:0; }
+.prog-b { height:14px; border:2px solid #000; margin-top:10px; } .prog-b i { display:block; height:100%; width:0; background:#000; transition:width .2s; }
+.prog-b.sin i { width:30%; animation:corre 1.1s infinite ease-in-out; } @keyframes corre { 0% { margin-left:-30%; } 100% { margin-left:100%; } }
+.grupo { display:flex; flex-wrap:wrap; gap:5px; margin-top:8px; } .grupo .btn { flex:1 1 auto; }
+/* Cuadros */
+.modal { position:fixed; inset:0; background:rgba(0,0,0,.45); display:none; align-items:center; justify-content:center; z-index:50; } .modal.abierto { display:flex; }
+.caja { background:#fff; border:2px solid #000; width:min(520px, 94vw); max-height:92vh; display:flex; flex-direction:column; } .caja.ancha { width:min(800px, 96vw); }
+.caja-cab { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:9px 12px; border-bottom:2px solid #000; font-weight:800; letter-spacing:1px; text-transform:uppercase; font-size:11.5px; }
+.caja-cuerpo { padding:12px 16px 16px; overflow:auto; }
+.ayuda h3 { font-size:10.5px; font-weight:800; letter-spacing:1.2px; text-transform:uppercase; border-bottom:2px solid #000; padding-bottom:3px; margin:18px 0 7px; } .ayuda h3:first-child { margin-top:0; }
+.ayuda p, .ayuda li { line-height:1.55; font-size:12px; } .ayuda p { margin:6px 0; } .ayuda ul { margin:6px 0; padding-left:18px; }
+.ayuda table { width:100%; border-collapse:collapse; font-size:11.5px; margin:8px 0; } .ayuda th, .ayuda td { border:1.5px solid #000; padding:4px 7px; text-align:left; vertical-align:top; } .ayuda th { background:#000; color:#fff; font-size:10px; letter-spacing:.6px; text-transform:uppercase; }
+.ayuda .dib { display:flex; gap:16px; flex-wrap:wrap; align-items:center; } .ayuda .dib svg { flex:none; width:270px; max-width:100%; } .ayuda .dib div { flex:1 1 220px; }
+.ayuda kbd { border:1.5px solid #000; padding:0 5px; font:700 10.5px/1.5 inherit; }
+.cuid { border:2px solid #000; border-left-width:8px; padding:7px 10px; margin:10px 0; font-size:11.5px; line-height:1.5; }
+.cuid.rojo { border-color:#c62828; }
+@media (max-width: 900px) {
+  body { overflow:auto; height:auto; }
+  .cuerpo { display:block; }
+  #pantalla { height:64vw; min-height:250px; flex:none; }
+  .lado { border-left:0; border-top:2px solid #000; }
+  #estado { flex-basis:100%; text-align:left; order:9; }
+  #pie { overflow-x:auto; }
+}
+</style>
+</head>
+<body>
+<div class="barra">
+  <a class="btn sitio" href="../" title="Volver a FisicaBit"><span class="lg">← <span>fisica</span><b>bit</b></span></a>
+  <span class="marca"><i>Osciloscopio</i></span>
+  <div class="tabs" id="fuentes">
+    <button class="btn" data-a="fuente:mb" data-f="mb" title="La micro:bit mide por sus pines P0, P1 y P2 (de 0 a 3,3 V)">micro:bit</button>
+    <button class="btn" data-a="fuente:audio" data-f="audio" title="El micrófono o la entrada de línea de la computadora (señales de audio)">Entrada de audio</button>
+    <button class="btn" data-a="fuente:demo" data-f="demo" title="Un generador y un circuito RC simulados, para aprender a usar el osciloscopio sin conectar nada">Demostración</button>
+  </div>
+  <div id="estado"></div>
+  <div class="con-menu">
+    <button class="btn" data-a="menu" id="b-guardar">Guardar ▾</button>
+    <div class="menu" id="menu-g" hidden>
+      <button data-a="png">Imagen de la pantalla<small>Archivo PNG</small></button>
+      <button data-a="csv">Datos de la captura<small>Archivo CSV, para una planilla o para FisicaBit</small></button>
+    </div>
+  </div>
+  <a class="btn" href="../generador/" target="_blank" title="Abrir el generador de señales en otra pestaña">Generador</a>
+  <button class="btn" data-a="ayuda">Ayuda</button>
+</div>
+
+<div class="cuerpo">
+  <div class="centro">
+    <canvas id="pantalla" aria-label="Pantalla del osciloscopio"></canvas>
+    <div id="pie">
+      <div id="medidas"></div>
+      <div id="lect"></div>
+    </div>
+  </div>
+  <aside class="lado" id="panel"></aside>
+</div>
+
+<!-- Programa de la micro:bit -->
+<div class="modal" id="m-prog">
+  <div class="caja">
+    <div class="caja-cab"><span>Programa de la micro:bit</span><button class="btn chico" data-a="cerrar">✕</button></div>
+    <div class="caja-cuerpo">
+      <p class="nota">Para que la micro:bit mida hay que grabarle, <b>una sola vez</b>, el programa de fisicabit. Es el mismo del generador de señales (la variante por cable USB): con él la placa hace de generador y de osciloscopio.</p>
+      <div class="grupo">
+        <button class="btn pri" data-a="prog-usb">Grabar por USB</button>
+        <a class="btn" id="b-prog-hex" href="../generador/generador-usb.hex" download>Descargar .hex</a>
+      </div>
+      <div class="prog-b" id="prog-barra" hidden><i></i></div>
+      <div id="prog-estado" class="nota"></div>
+      <p class="nota">Si descargás el .hex, arrastralo al disco <b>MICROBIT</b> que aparece al conectar la placa. Cuando termina, la pantalla de la placa muestra una raya.</p>
+    </div>
+  </div>
+</div>
+
+<!-- Ayuda -->
+<div class="modal" id="m-ayuda">
+  <div class="caja ancha">
+    <div class="caja-cab"><span>Osciloscopio · ayuda</span><button class="btn chico" data-a="cerrar">✕</button></div>
+    <div class="caja-cuerpo ayuda">
+      <h3>Qué es</h3>
+      <p>Un osciloscopio dibuja cómo cambia una tensión en el tiempo. Este usa la <b>micro:bit</b> como «punta de medición»: la placa lee sus pines P0, P1 y P2 lo más rápido que puede y la página dibuja, mide y dispara como un osciloscopio de laboratorio. También puede mirar la <b>entrada de audio</b> de la computadora, y tiene una <b>demostración</b> para practicar sin conectar nada.</p>
+      <div class="cuid rojo"><b>Cuidado.</b> La micro:bit solo mide entre <b>0 y 3,3 V</b>. No le conectes tensiones negativas, ni más de 3,3 V, y <b>jamás la red eléctrica</b> (220 V): se rompe la placa y es peligroso.</div>
+
+      <h3>Cómo conectar</h3>
+      <div class="dib">
+        <svg viewBox="0 0 270 120" fill="none" stroke="#000" stroke-width="2" font-family="Montserrat, sans-serif" font-size="10" font-weight="700">
+          <text x="4" y="24" fill="#000" stroke="none">señal</text><circle cx="44" cy="21" r="4" fill="#fff"/>
+          <path d="M48 21h28"/><rect x="76" y="13" width="50" height="16" fill="#fff"/><text x="86" y="9" fill="#000" stroke="none">10 kΩ</text>
+          <path d="M126 21h60"/><rect x="186" y="6" width="78" height="104" fill="#fff"/><text x="196" y="25" fill="#000" stroke="none">P0</text>
+          <text x="196" y="98" fill="#000" stroke="none">GND</text><text x="200" y="62" fill="#000" stroke="none">micro:bit</text>
+          <text x="4" y="98" fill="#000" stroke="none">masa</text><circle cx="44" cy="95" r="4" fill="#fff"/><path d="M48 95h138"/>
+        </svg>
+        <div>
+          <p>La <b>masa</b> del circuito va a <b>GND</b> y el punto que se quiere mirar a <b>P0</b> (o P1, o P2). Una resistencia de 1 a 10 kΩ en serie protege el pin si algo sale mal.</p>
+          <p>Para tensiones de hasta 33 V armá un divisor (por ejemplo 90 kΩ y 10 kΩ) y elegí <b>Sonda ×10</b>: la pantalla muestra la tensión real.</p>
+        </div>
+      </div>
+      <p>Una señal <b>alterna</b> (la salida de audio de un celular, un micrófono) tiene mitad del tiempo tensión negativa. Para verla hay que «subirla» a la mitad de la escala: un capacitor de 1 µF en serie y dos resistencias iguales de 100 kΩ, una de P0 a 3V y otra de P0 a GND. Después se elige <b>Acople CA</b> para verla centrada.</p>
+
+      <h3>Los mandos</h3>
+      <table>
+        <tr><th>Grupo</th><th>Para qué</th></tr>
+        <tr><td><b>Vertical</b></td><td>Un botón por canal: un toque lo elige, otro lo apaga o lo enciende. <b>Volts/div</b> estira o achica la traza; <b>Posición</b> la sube o la baja. <b>Acople</b> CC muestra la tensión tal cual, CA le quita el valor medio y GND muestra dónde está el cero.</td></tr>
+        <tr><td><b>Horizontal</b></td><td><b>Tiempo/div</b>: cuánto tiempo entra en cada cuadro. Desde 200 ms/div la pantalla pasa a <b>rodillo</b>: la señal avanza de derecha a izquierda mientras se mide.</td></tr>
+        <tr><td><b>Disparo</b></td><td>Deja quieta una señal que se repite: cada captura empieza cuando la señal cruza el <b>nivel</b> en el sentido elegido. <b>Auto</b> dibuja igual aunque no haya cruce; <b>Normal</b> espera el cruce (sirve para algo que pasa cada tanto). <b>Único</b> captura una sola vez y se detiene.</td></tr>
+        <tr><td><b>Ver</b></td><td>Y-T (tensión contra tiempo), X-Y (un canal contra otro), espectro (qué frecuencias tiene la señal), medidas automáticas, cursores, suma, resta y producto de dos canales, y promedio para limpiar el ruido.</td></tr>
+        <tr><td><b>Auto</b></td><td>Mira la señal y elige solo las escalas y el disparo.</td></tr>
+      </table>
+      <p>En la pantalla se pueden arrastrar la marca <b>T</b> (nivel de disparo), las marcas de cero de cada canal y los cursores. <kbd>Espacio</kbd> detiene y continúa.</p>
+
+      <h3>Hasta dónde llega</h3>
+      <p>La micro:bit toma unas pocas miles de muestras por segundo (la página muestra el número real, que mide la propia placa). Alcanza para señales de <b>hasta unos cientos de hertz</b>: carga y descarga de capacitores, sensores, PWM lento, sonidos graves. Si la señal es más rápida, la pantalla muestra un dibujo engañoso (aliasing) y la página lo avisa. Cada punto vale 3,2 mV (10 bits) o 13 mV (8 bits).</p>
+      <p>La entrada de audio llega a 20 kHz, pero solo ve alterna y no sabe de volts: muestra una escala relativa salvo que se la calibre.</p>
+
+      <h3>Generador incorporado</h3>
+      <p>Con la micro:bit, el pin <b>P2</b> puede entregar una señal mientras P0 y P1 miden, como en los osciloscopios que traen generador. Por ejemplo: P2 → resistencia de 10 kΩ → capacitor de 1 µF a GND; P0 en P2 y P1 sobre el capacitor muestran la carga y la descarga. La <b>cuadrada PWM</b> la hace el temporizador de la placa y no se interrumpe; las otras formas se detienen un instante cada vez que la placa transmite una captura.</p>
+
+      <h3>En qué se basa</h3>
+      <p>El manejo sigue el de los osciloscopios de código abierto para enseñanza y laboratorio: <b>OpenHantek6022</b>, <b>Scopy</b> (Analog Devices), <b>ExpEYES / SEELab</b> y <b>PSLab</b>: perillas en pasos 1-2-5, retícula de 10 × 8, disparo por flanco con muestras anteriores al disparo, rodillo y generador incorporado. La captura en la placa usa la técnica de los osciloscopios abiertos para Arduino (como <b>Girino</b>): memoria que da la vuelta y disparo en la propia placa. La placa se graba con la librería abierta de la Micro:bit Educational Foundation y su programa se compila con MakeCode. Más detalle en el archivo README de esta carpeta.</p>
+    </div>
+  </div>
+</div>
+
+<script src="../generador/dsp.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

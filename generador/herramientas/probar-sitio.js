@@ -24,6 +24,21 @@ const ok = (c, m, x) => { if (!c) fails++; console.log((c ? 'ok   ' : 'FAIL ') +
     await pop.waitForLoadState('load');
     ok(pop.url() === ORIGIN + '/generador/' && /Generador de señales/.test(await pop.title()), 'el botón abre el generador en una pestaña nueva', pop.url());
     await pop.close();
+    // El osciloscopio entra igual: botón en EXTRAS y fisicabit.com/#osciloscopio
+    await page.click('#extrasBtn');
+    await page.waitForTimeout(300);
+    const bo = page.locator('#btn-osciloscopio');
+    ok(await bo.isVisible() && (await bo.innerText()).trim() === 'OSCILOSCOPIO', 'EXTRAS muestra «OSCILOSCOPIO»');
+    const [pop2] = await Promise.all([page.waitForEvent('popup'), bo.click()]);
+    await pop2.waitForLoadState('load');
+    ok(pop2.url() === ORIGIN + '/osciloscopio/' && /Osciloscopio/.test(await pop2.title()), 'el botón abre el osciloscopio en una pestaña nueva', pop2.url());
+    ok((await pop2.locator('a[href="../generador/"]').count()) === 1 && (await pop2.locator('.btn.sitio').getAttribute('href')) === '../', 'desde el osciloscopio se puede ir al generador y volver al inicio');
+    await pop2.close();
+    const p3 = await ctx.newPage();
+    await p3.goto(ORIGIN + '/#osciloscopio', { waitUntil: 'domcontentloaded' });
+    await p3.waitForURL(ORIGIN + '/osciloscopio/', { timeout: 15000 }).catch(() => {});
+    ok(p3.url() === ORIGIN + '/osciloscopio/', 'fisicabit.com/#osciloscopio lleva al osciloscopio', p3.url());
+    await p3.close();
     const p2 = await ctx.newPage();
     await p2.goto(ORIGIN + '/#generador', { waitUntil: 'domcontentloaded' });
     await p2.waitForURL(ORIGIN + '/generador/', { timeout: 15000 }).catch(() => {});
@@ -31,6 +46,7 @@ const ok = (c, m, x) => { if (!c) fails++; console.log((c ? 'ok   ' : 'FAIL ') +
     // volver al sitio
     await p2.waitForLoadState('load');
     ok((await p2.locator('.btn.sitio').getAttribute('href')) === '../', 'el botón «← fisicabit» vuelve al inicio');
+    ok((await p2.locator('.barra a[href="../osciloscopio/"]').count()) === 1, 'y desde el generador se puede abrir el osciloscopio');
     ok(!errs.length, 'el sitio principal carga sin errores nuevos', errs.join(' | '));
     await ctx.close();
   }
@@ -40,6 +56,7 @@ const ok = (c, m, x) => { if (!c) fails++; console.log((c ? 'ok   ' : 'FAIL ') +
     const page = await ctx.newPage();
     const errs = []; page.on('pageerror', e => errs.push(e.message)); page.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
     await page.goto(ORIGIN + '/generador/', { waitUntil: 'load' });
+    await page.click('[data-s="mandos"][data-v="tarjetas"]');
     await page.locator('[data-b="audio.ch.0.amp"][data-t="n"]').fill('100'); await page.keyboard.press('Enter');
     await page.locator('[data-b="audio.master"][data-t="n"]').fill('100'); await page.keyboard.press('Enter');
     await page.locator('#cal-v').fill('0,95'); await page.click('[data-a="cal"]');

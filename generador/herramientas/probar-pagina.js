@@ -16,6 +16,7 @@ const ok = (c, m, x) => { if (!c) fails++; console.log((c ? 'ok   ' : 'FAIL ') +
   page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') errs.push(m.type() + ': ' + m.text()); });
   page.on('pageerror', e => errs.push('PAGEERROR: ' + e.message + '\n' + (e.stack || '').split('\n').slice(0, 4).join('\n')));
   await page.goto(ORIGIN + '/generador/', { waitUntil: 'load' });
+  await page.click('[data-s="mandos"][data-v="tarjetas"]');          // estas pruebas manejan las tarjetas; el frente del instrumento se prueba en probar-frente.js
   await page.waitForTimeout(500);
   const txt = (s) => page.locator(s).first().innerText();
   const estado = () => page.evaluate(() => JSON.parse(localStorage.getItem('fisicabit_generador_v1') || 'null'));
